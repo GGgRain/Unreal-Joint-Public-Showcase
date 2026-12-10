@@ -5,6 +5,9 @@ assets DataTable = /Game/Global/Widgets
 
 # The asset /Game/SampleAssets/9/JM_9_JointDSL is linked to this file. With the editor open, save the file and the asset follows.
 
+# A box in the graph that says where this file is and how file links work (placed by hand: it wraps no node).
+about = comment "About this graph: it is a text file\n\nFile: JointScripts/SampleAssets/9/JM_9_JointDSL.jdsl\nWords it uses: JointScripts/_dsl/showcase.jdsl\n    and Plugins/JointDSL/JointScripts/_dsl/joint-native.jdsl\n\nJoint File Link: this asset is linked to that file.\n- Edit the file and save it: the editor applies it here (one undo step).\n- The file is the source: the editor never writes over a .jdsl file. Change the graph there, not here.\n- Content Browser > right-click a Joint manager > Joint File Link:\n    Link to File, Apply Linked File, Open Linked File, Unlink File.\n- Right-click a folder > Joint Files > Import File: a new Joint manager from a file.\n- Tools > Joint Management > File Links: every link, and whether it is in sync.\n- Commit the file together with the saved asset: the game plays the asset." layout(0, -1150, 1300, 760)
+
 manager
   style = TextStyle(DT_CoolTextStyles)
   hints = TextStyle(DT_HintTextStyles)
@@ -32,6 +35,7 @@ ask = placeholder1:
   - "Working in a team"#8B977E1FC328DB2660916BB8541ED0C9 -> team
   - "That's all, thanks!"#801D14A4CFAC66F185D7EA04AA54719C -> bye
 
+note "Writing a graph"
 writing = placeholder1:
   "A line like this one is a whole node: who speaks, what they say, and a wait for the player."#2D478B68F8F10BB53E665E48D743A07D
 words = placeholder1:
@@ -41,6 +45,7 @@ back_writing = placeholder1:
   "The file stays short, and it compiles to the same nodes you could place by hand."#EE8EE99DF528200D569687902849241B
 -> ask as "More questions"
 
+note "Moving an existing graph to a file (adopt)"
 moving = placeholder1:
   "An existing Joint manager can move to a script too."#2E676393680AEE02738E07B8B4522446
 adopt = placeholder1:
@@ -48,6 +53,7 @@ adopt = placeholder1:
   "Its nodes keep their objects, so level sequences and node pointers that point at them keep working."#360C601FDA370B7C8B984D43A6AD9340
 -> ask as "More questions"
 
+note "Working in a team"
 team = placeholder1:
   "Scripts merge like code. Commit each file together with its saved asset: the game uses the asset."#A14A0941674465436245F2B7B9A1875B
 check = placeholder1:

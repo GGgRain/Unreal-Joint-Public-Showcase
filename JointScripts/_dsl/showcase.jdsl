@@ -36,7 +36,7 @@ object Hint(text: text, style: style = hints):
 # example: welcome = Tip("Hints look like this.")
 object Tip(text: text = none, play: asset<LevelSequence> = none, hold: number = none, wait: bool = true):
   $id = JN_Foundation()
-    $id.seq = DF_Sequence()
+    $id.seq = DF_Sequence() ed {"SubNodeBoxOrientation": "Orient_Vertical"}
       if $text:
         Hint($text)
       if $play:

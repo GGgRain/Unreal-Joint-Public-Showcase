@@ -41,7 +41,7 @@ object DialogueWidget(follow: bool = true, depth: number = none) -> widget:
 # example: greet = alice -> bob: "Hello."
 # example: greet = alice:
 object Line(route: route = none, text: text = none, wait: bool = true, style: style = style, players: players = players):
-  $id.seq = DF_Sequence()
+  $id.seq = DF_Sequence() ed {"SubNodeBoxOrientation": "Orient_Vertical"}
     if $route.to:
       $id.who = DF_SpeakerAndListener(Speakers=[for s in $route.from: @$s], Listeners=[for l in $route.to: @$l])
     else:
@@ -56,7 +56,7 @@ object Line(route: route = none, text: text = none, wait: bool = true, style: st
 # A beat: the block plays in the order written, with no text and no wait of its own.
 # example: wrapup = Beat()
 object Beat():
-  $id.seq = DF_Sequence()
+  $id.seq = DF_Sequence() ed {"SubNodeBoxOrientation": "Orient_Vertical"}
     slot
 
 # More text in the same beat, after what is above it. wait=true: wait for a skip right after this text.
@@ -88,7 +88,7 @@ syntax block in Said MoreText: text:text
 # countdown: seconds to vote. only=true: only the players count. withdraw=true: a vote can be taken back.
 # example: Vote(countdown=10)
 object Vote(countdown: number = none, players: players = players, only: bool = none, withdraw: bool = none):
-  $id = DF_ServerClient_Vote(VoteCountdownDuration=$countdown, VotablePlayers=@$players, bUseVotablePlayers=$only, bAllowWithdrawal=$withdraw)
+  $id = DF_ServerClient_Vote(VoteCountdownDuration=$countdown, VotablePlayers=@$players, bUseVotablePlayers=$only, bAllowWithdrawal=$withdraw) ed {"SubNodeBoxOrientation": "Orient_Vertical"}
     slot
 
 # One option of a vote.
