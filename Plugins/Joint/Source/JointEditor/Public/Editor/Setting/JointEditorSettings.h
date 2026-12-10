@@ -1,4 +1,4 @@
-//Copyright 2022~2024 DevGrain. All Rights Reserved.
+﻿//Copyright 2022~2024 DevGrain. All Rights Reserved.
 
 #pragma once
 
@@ -8,8 +8,6 @@
 #include "JointGraphConnectionDrawingPolicy.h"
 #include "JointEditorSettings.generated.h"
 
-class UJointScriptParser;
-class UJointScriptLinker;
 class UJointManager;
 class UJointNodeBase;
 
@@ -18,7 +16,6 @@ namespace JointEditorDefaultSettings
 	static const bool bUseLODRenderingForSimplePropertyDisplay(true);
 	static const int LODRenderingForSimplePropertyDisplayRetainerPeriod(32);
 	static const int SimplePropertyDisplayInitializationRate(150);
-	static const FVector2D SimplePropertyDisplayMinimalDisplaySizeOnVisibilityChangeMode(FVector2D(50.0f, 50.0f));
 
 	//Composite Node
 	static const FVector2D CompositeNodeTooltipSize(FVector2D(900.0f, 500.0f));
@@ -28,46 +25,48 @@ namespace JointEditorDefaultSettings
 	
 	//Graph Editor
 	static const bool bUseGrid(false);
-	static const FLinearColor BackgroundColor(FLinearColor(0.0093963, 0.0092709, 0.0104167, 1));//(FLinearColor(0.093963, 0.092709, 0.104167, 1));
+	static const FLinearColor BackgroundColor(FLinearColor(0.0093963f, 0.0092709f, 0.0104167f, 1.f));//(FLinearColor(0.093963f, 0.092709f, 0.104167f, 1));
 	static const FLinearColor RegularGridColor(FColor(5, 5, 9, 255));
 	static const FLinearColor RuleGridColor(FColor(5, 5, 9, 255));
 	static const FLinearColor CenterGridColor(FColor(5, 5, 9, 255));
-	static const float SmallestGridSize(100);
-	static const float GridSnapSize(5);
+	static const float SmallestGridSize(100.f);
+	static const float GridSnapSize(5.f);
 
 	//Graph Editor - Pin / Connection
-	static const FLinearColor NormalConnectionColor(FLinearColor(0.15, 0.15, 0.20, 1));
-	static const FLinearColor RecursiveConnectionColor(FLinearColor(0.4, 0.25, 0.09, 1));
-	static const FLinearColor HighlightedConnectionColor(FLinearColor(0.65, 0.1, 0.25, 1));
+	static const FLinearColor NormalConnectionColor(FLinearColor(0.40f, 0.40f, 0.48f, 1.f));
+	static const FLinearColor RecursiveConnectionColor(FLinearColor(0.90f, 0.55f, 0.18f, 1.f));
+	static const FLinearColor HighlightedConnectionColor(FLinearColor(1.f, 0.25f, 0.45f, 1.f));
 	static const FLinearColor SelfConnectionColor(HighlightedConnectionColor);
 	static const FLinearColor PreviewConnectionColor(HighlightedConnectionColor);
 
 
-	static const float NotHighlightedConnectionOpacity(0.2);
-	static const float NotReachableRouteConnectionOpacity(0.2);
+	static const float NotHighlightedConnectionOpacity(0.2f);
+	static const float NotReachableRouteConnectionOpacity(0.2f);
 
 
-	static const float PinConnectionThickness(5.0);
+	static const float PinConnectionThickness(5.0f);
 	static const float HighlightedPinConnectionThickness(7.f);
-	static const float ConnectionHighlightFadeBias(0.35);
-	static const float ConnectionHighlightedFadeInPeriod(0.75);
+	static const float TreePinConnectionThickness(2.f);
+	static const float TreeHighlightedPinConnectionThickness(3.f);
+	static const float ConnectionHighlightFadeBias(0.35f);
+	static const float ConnectionHighlightedFadeInPeriod(0.75f);
 	static const bool bDrawNormalConnection(true);
 	static const bool bDrawRecursiveConnection(true);
 
 	//Graph Editor - Debugger
-	static const FLinearColor DebuggerPausedNodeColor(FLinearColor(1, 1, 1));
-	static const FLinearColor DebuggerPlayingNodeColor(FLinearColor(0.2, 0.8, 0.2));
-	static const FLinearColor DebuggerPendingNodeColor(FLinearColor(0.8, 0.5, 0.2));
-	static const FLinearColor DebuggerEndedNodeColor(FLinearColor(0.2, 0.2, 0.2));
+	static const FLinearColor DebuggerPausedNodeColor(FLinearColor(1.f, 1.f, 1.f));
+	static const FLinearColor DebuggerPlayingNodeColor(FLinearColor(0.2f, 0.8f, 0.2f));
+	static const FLinearColor DebuggerPendingNodeColor(FLinearColor(0.8f, 0.5f, 0.2f));
+	static const FLinearColor DebuggerEndedNodeColor(FLinearColor(0.2f, 0.2f, 0.2f));
 
 	//Graph Editor - Node
-	static const FLinearColor DefaultNodeColor(FLinearColor(0.026715, 0.025900, 0.035, 1));
-	static const FLinearColor NodeDepthAdditiveColor(DefaultNodeColor * 0.25);
+	static const FLinearColor DefaultNodeColor(FLinearColor(0.026715f, 0.025900f, 0.035f, 1.f));
+	static const FLinearColor NodeDepthAdditiveColor(DefaultNodeColor * 0.25f);
 
 	//Context Text Editor
 	static const float ContextTextEditorFontSizeMultiplier(0.35f);
 	static const float ContextTextAutoTextWrapAt(500);
-	static const FLinearColor ContextTextEditorBackgroundColor(FLinearColor(0.007, 0.007, 0.012, 1));
+	static const FLinearColor ContextTextEditorBackgroundColor(FLinearColor(0.007f, 0.007f, 0.012f, 1.f));
 	static const bool bOverrideDefaultStyleFromDataTable(true);
 
 	static const float ForwardSplineHorizontalDeltaRange(1000.0f);
@@ -92,22 +91,49 @@ namespace JointEditorDefaultSettings
 	static const bool bUseWiggleWireForPreviewConnection(true);
 
 	static const FWiggleWireConfig WiggleWireConfig(
-		100,
-		0.1,
-		1.5,
-		1.5,
-		1000,
-		1.4,
-		0.75,
-		50,
-		1500,
-		3
+		100.f,
+		0.1f,
+		1.5f,
+		1.5f,
+		1000.f,
+		1.4f,
+		0.75f,
+		50.f,
+		1500.f,
+		3.f
 	);
 
 	//Detail Panel
 	static const float DescriptionCardBoxMaxDesiredHeight(400.0f);
 };
 
+
+/** The look of the nodes on the Joint graphs. */
+UENUM()
+enum class EJointNodeVisualStyle : uint8
+{
+	/**
+	 * Each node is a tree: a row per node with its accent color on the left, its content and properties under it, and its sub nodes
+	 * listed under it with a dashed line of the accent along them. A node can be collapsed to its row.
+	 */
+	Tree,
+	/** The node look of Joint 2.13 and before: sub nodes as boxes laid out in the node, colored by their node body color. */
+	Legacy
+};
+
+/** How the property rows of the Simple Property Display show on a graph node (with Use Property Rows For Simple Display). */
+UENUM()
+enum class EJointSimpleDisplayStyle : uint8
+{
+	/** Every listed property as an editable row, under its category. */
+	Rows,
+	/**
+	 * The node shows the pinned properties as editable rows, and the others that differ from their default as chips. Hovering the
+	 * node opens a tray under it with every property; a chip opens it at its property, and the tray stays open while the node is the
+	 * only one selected.
+	 */
+	Summary
+};
 
 UCLASS(config = JointEditorSettings, defaultconfig)
 class JOINTEDITOR_API UJointEditorSettings : public UDeveloperSettings
@@ -125,6 +151,24 @@ public:
 	UPROPERTY(EditAnywhere, config, Category = "Experimental",meta = (DisplayName = "Use LOD Rendering For Simple Property Display (BETA)"))
 	bool bUseLODRenderingForSimplePropertyDisplay = JointEditorDefaultSettings::bUseLODRenderingForSimplePropertyDisplay;
 
+	/**
+	 * Show the Simple Property Display section with property rows (SJointPropertyRows: a property row generator, the rows of the
+	 * listed properties only) instead of a details view: lighter, with no per-row tick, made when a node is first shown. Copy and
+	 * paste (Shift + right / left click), a context menu, reset to default, categories, the visibility change mode, and the layout
+	 * (expanded rows, collapsed categories) kept with each node. Off: a details view on each node, as before.
+	 * Takes effect for the node widgets made after the change (open the graph again).
+	 */
+	UPROPERTY(EditAnywhere, config, Category = "Experimental", meta = (DisplayName = "Use Property Rows For Simple Display (Experimental)"))
+	bool bUsePropertyRowsForSimpleDisplay = true;
+
+	/**
+	 * How the property rows show on a node: all as rows, or a summary (pinned rows, chips for the values that differ from their
+	 * default, and a tray of every property under the node while it is hovered). Takes effect for the node widgets made after the
+	 * change (open the graph again).
+	 */
+	UPROPERTY(EditAnywhere, config, Category = "Experimental", meta = (DisplayName = "Simple Display Style (Experimental)", EditCondition = "bUsePropertyRowsForSimpleDisplay"))
+	EJointSimpleDisplayStyle SimpleDisplayStyle = EJointSimpleDisplayStyle::Summary;
+
 	/** 
 	 * LOD retainer Period for the SimplePropertyDisplay.
 	 * Higher value means higher frequency of the update.
@@ -141,12 +185,6 @@ public:
 	UPROPERTY(EditAnywhere, config, Category = "Experimental", meta = (DisplayName = "Simple Property Display Initialization Delay Standard (BETA)"))
 	int SimplePropertyDisplayInitializationRate = JointEditorDefaultSettings::SimplePropertyDisplayInitializationRate;
 	
-	/** 
-	 * The minimal display size of the Simple Property Display section when the node is in visibility change mode.
-	 */
-	UPROPERTY(EditAnywhere, config, Category = "Experimental", meta = (DisplayName = "Simple Property Display Minimal Display Size On Visibility Change Mode"))
-	FVector2D SimplePropertyDisplayMinimalDisplaySizeOnVisibilityChangeMode = JointEditorDefaultSettings::SimplePropertyDisplayMinimalDisplaySizeOnVisibilityChangeMode;
-	
 public:
 
 	/**
@@ -161,6 +199,30 @@ public:
 	FVector2D CompositeNodeTooltipSize = JointEditorDefaultSettings::CompositeNodeTooltipSize;
 
 public:
+
+	/**
+	 * Draw the thumbnail of a Joint manager as the graph editor shows its graph (its node widgets), when the package is saved.
+	 * Off, for a graph of more nodes than Thumbnail Capture Max Nodes, or where nothing draws widgets (ex, a commandlet), the
+	 * thumbnail is a diagram of the graph (boxes and links) instead.
+	 */
+	UPROPERTY(EditAnywhere, config, Category = "Thumbnail", meta = (DisplayName = "Capture Graph for Thumbnail"))
+	bool bCaptureGraphForThumbnail = true;
+
+	/**
+	 * Graphs with more nodes than this (not counting fragments) get the diagram: a capture makes a widget for every node and
+	 * fragment, about 1 ms for a node with two fragments. 0: no limit.
+	 */
+	UPROPERTY(EditAnywhere, config, Category = "Thumbnail", meta = (DisplayName = "Thumbnail Capture Max Nodes", ClampMin = "0"))
+	int32 ThumbnailCaptureMaxNodes = 300;
+
+public:
+	/**
+	 * The look of the nodes on the Joint graphs: Tree, or Legacy (the look of Joint 2.13 and before).
+	 * Each node class has settings for each: Editor Node (Tree) and Editor Node on the class defaults. The open graphs change at once.
+	 */
+	UPROPERTY(EditAnywhere, config, Category = "Joint Graph Editor", meta = (DisplayName = "Node Visual Style"))
+	EJointNodeVisualStyle NodeVisualStyle = EJointNodeVisualStyle::Tree;
+
 	/** Enables or disables the display of a background grid in the material and blueprint editors. */
 	UPROPERTY(EditAnywhere, config, Category = "Joint Graph Editor", meta = (DisplayName = "Use Grid in Graph"))
 	bool bUseGrid = JointEditorDefaultSettings::bUseGrid;
@@ -234,6 +296,17 @@ public:
 	/** The thickness applied to highlighted pin connections for better visibility. */
 	UPROPERTY(Config, EditAnywhere, Category = "Pin / Pin Connection",meta = (DisplayName = "Highlighted Pin Connection Thickness"))
 	float HighlightedPinConnectionThickness = JointEditorDefaultSettings::HighlightedPinConnectionThickness;
+
+	/** The line thickness for pin connections on the Tree node visual style (see NodeVisualStyle). */
+	UPROPERTY(Config, EditAnywhere, Category = "Pin / Pin Connection",meta = (DisplayName = "Pin Connection Thickness (Tree)"))
+	float TreePinConnectionThickness = JointEditorDefaultSettings::TreePinConnectionThickness;
+
+	/** The thickness of highlighted pin connections on the Tree node visual style (see NodeVisualStyle). */
+	UPROPERTY(Config, EditAnywhere, Category = "Pin / Pin Connection",meta = (DisplayName = "Highlighted Pin Connection Thickness (Tree)"))
+	float TreeHighlightedPinConnectionThickness = JointEditorDefaultSettings::TreeHighlightedPinConnectionThickness;
+
+	/** The pin connection thickness of the node visual style in use. */
+	float GetPinConnectionThickness(bool bHighlighted) const;
 
 	/** Adjusts the fade bias when highlighting a connection, influencing its transition effect. */
 	UPROPERTY(Config, EditAnywhere, Category = "Pin / Pin Connection",meta = (DisplayName = "Connection Highlight Fade Bias"))
@@ -416,6 +489,15 @@ public:
 	static UJointEditorSettings* Get();
 
 	static void Save();
+
+public:
+
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override;
+#endif
+
+	/** Make the node widgets of every open Joint graph again, so a change of NodeVisualStyle shows. */
+	static void RebuildOpenGraphNodeWidgets();
 
 public:
 	virtual FName GetCategoryName() const override final { return TEXT("Joint"); }

@@ -1,0 +1,32 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1.0",
+	"FriendlyName": "Joint DSL",
+	"Description": "A scripting language (.jdsl) for Joint: compiles scripts to Joint text documents and keeps Joint managers in sync with them.",
+	"Category": "Conversation",
+	"CreatedBy": "DevGrain",
+	"CreatedByURL": "https://github.com/GGgRain",
+	"CanContainContent": true,
+	"IsBetaVersion": true,
+	"Modules": [
+		{
+			"Name": "JointDSL",
+			"Type": "Editor",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "Joint",
+			"Enabled": true
+		},
+		{
+			"Name": "PythonScriptPlugin",
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
+		}
+	]
+}

@@ -3,23 +3,25 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "JointEditorSharedTypes.h"
+#include "Editor/SharedType/JointEditorSharedTypes.h"
 #include "SharedType/JointSharedTypes.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
-#include "Editor/Script/JointScriptLinker.h"
-#include "Markdown/SJointMDSlate_Admonitions.h"
+#include "Editor/Slate/Markdown/SJointMDSlate_Admonitions.h"
 #include "Node/JointFragment.h"
 #include "JointEditorFunctionLibrary.generated.h"
 
 enum class EJointMDAdmonitionType : uint8;
 class UJointNodePreset;
+class UJointEdGraph;
 class UJointEdGraphNode;
 class UJointManager;
+class UEdGraphNode;
+class UEdGraphPin;
 
 /**
  * A Blueprint function library for Joint Editor related utilities.
  */
-UCLASS()
+UCLASS(meta = (JointScriptable))
 class JOINTEDITOR_API UJointEditorFunctionLibrary : public UBlueprintFunctionLibrary
 {
 	GENERATED_BODY()
@@ -54,6 +56,13 @@ public:
 	UFUNCTION(BlueprintPure, Category="Joint Editor Utilities")
 	static UJointEdGraphNode* GetManagerFragmentGraphNodeForNodeGuid(
 		const UJointManager* TargetJointManager,
+		const FGuid& NodeGuid
+	);
+
+	static UEdGraphNode* FindGraphNodeForNodeInstance(const UJointNodeBase* NodeInstance);
+
+	static UJointEdGraphNode* FindGraphNodeWithProvidedNodeInstanceGuid(
+		UJointManager* JointManager,
 		const FGuid& NodeGuid
 	);
 	
@@ -119,184 +128,38 @@ public:
 	);
 	
 public:
-
+	
 	/**
 	 * Remove the provided Joint Ed Graph Node from its Joint manager.
 	 * @param TargetEdNode The target Joint Ed Graph Node to remove.
 	 * @return true if the node was successfully removed, false otherwise.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
-	static bool RemoveNodeFromJointManager(
-		UJointEdGraphNode* TargetEdNode,
-		const FJointScriptLinkerFileEntry& FileEntry
+	static bool RemoveNode(
+		UEdGraphNode* TargetEdNode
 	);
 	
 	/**
-	 * Remove Joint Ed Graph Nodes by the provided Node Guids from the Joint manager.
+	 * Remove Graph Nodes by the provided Node Guids from the Joint manager.
 	 * @param TargetJointManager The target Joint manager to remove the nodes from.
-	 * @param FileEntry The script file entry associated with the nodes.
-	 * @param KnownIds The array of Node Guids to remove.
-	 * @return true if at least one node was successfully removed, false otherwise.
+	 * @param NodeGuidsToRemove The array of Node Guids to remove.
+	 * @return true if the action was successfully executed.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
-	static bool RemoveNodesByIds(
+	static bool RemoveNodesByGuids(
 		UJointManager* TargetJointManager,
-		const FJointScriptLinkerFileEntry& FileEntry,
-		const TArray<FString>& KnownIds
+		const TArray<FGuid>& NodeGuidsToRemove
 	);
-	
-	/**
-	 * Remove all Joint Ed Graph Nodes linked with the provided script file entry from the Joint manager.
-	 * @param TargetJointManager The target Joint manager to remove the nodes from.
-	 * @param FileEntry The script file entry associated with the nodes.
-	 * @return true if at least one node was successfully removed, false otherwise.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
-	static void RemoveAllNodesLinkedWithScript(
-		UJointManager* TargetJointManager,
-		const FJointScriptLinkerFileEntry& FileEntry
-	);
-	
 
 public:
 	
 	/**
-	 * Try to get existing base Joint Ed Graph Nodes for the provided Node Guids, and if none exists, create at least one base Joint Ed Graph Node.
-	 * @return Array of existing or created Joint Ed Graph Nodes.
+	 * Remove the provided Joint Ed Graph from its Joint manager.
+	 * This cannot remove the root graph of a Joint manager.
 	 */
-	UFUNCTION(BlueprintPure, Category="Joint Editor Utilities")
-	static TArray<UJointEdGraphNode*> GetBaseNodesById(
-		const UJointManager* TargetJointManager,
-		const FJointScriptLinkerFileEntry& FileEntry,
-		const FString& KnownId
-	);
+	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
+	static void RemoveGraph(UJointEdGraph* GraphToRemove);
 
-	/**
-	 * Try to get existing base Joint Ed Graph Nodes for the provided Node Guids, and if none exists, create at least one base Joint Ed Graph Node.
-	 * @return Array of existing or created Joint Ed Graph Nodes.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
-	static TArray<UJointEdGraphNode*> GetOrCreateBaseNodesById(
-		UJointManager* TargetJointManager,
-		const FJointScriptLinkerFileEntry& FileEntry,
-		const FString& KnownId,
-		UEdGraph* OptionalTargetGraphForCreation,
-		TSubclassOf<UJointNodeBase> NodeClassForCreation,
-		const FVector2D NodePositionForCreation,
-		bool& bCreatedNewNode,
-		const FVector2D NodeSize = FVector2D(300.f, 250.f),
-		bool bLinkWithScript = true,
-		bool bClearIdIfCreatedNewNode = true
-	);
-	
-	
-	/**
-	 * Check if the provided Joint Ed Graph Node is linked with the script file entry and external identifier.
-	 */
-	UFUNCTION(BlueprintPure, Category="Joint Editor Utilities")
-	static TArray<UJointEdGraphNode*> GetFragmentNodesById(
-		const UJointManager* TargetJointManager,
-		const FJointScriptLinkerFileEntry& FileEntry,
-		const FString& KnownId
-	);
-	
-	/**
-	 * Try to get existing fragment Joint Ed Graph Nodes for the provided Node Guids, and if none exists, create at least one fragment Joint Ed Graph Node.
-	 * @return Array of existing or created Joint Ed Graph Nodes.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
-	static TArray<UJointEdGraphNode*> GetOrCreateFragmentNodesByIds(
-		 UJointManager* TargetJointManager,
-		 const FJointScriptLinkerFileEntry& FileEntry,
-		 const FString& KnownId,
-		UJointEdGraphNode* ParentEdNodeForCreation,
-		TSubclassOf<UJointNodeBase> NodeClassForCreation,
-		bool& bCreatedNewNode,
-		bool bLinkWithScript = true,
-		bool bClearIdIfCreatedNewNode = true
-	);
-	
-	
-	/**
-	 * Check if the provided Joint Ed Graph Node is linked with the script file entry and external identifier.
-	 */
-	UFUNCTION(BlueprintPure, Category="Joint Editor Utilities")
-	static TArray<UJointEdGraphNode*> GetManagerFragmentNodesById(
-		const UJointManager* TargetJointManager,
-		const FJointScriptLinkerFileEntry& FileEntry,
-		const FString& KnownId
-	);
-	
-	/**
-	 * Try to get existing manager fragment Joint Ed Graph Nodes for the provided Node Guids, and if none exists, create at least one manager fragment Joint Ed Graph Node.
-	 * @return Array of existing or created Joint Ed Graph Nodes.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
-	static TArray<UJointEdGraphNode*> GetOrCreateManagerFragmentNodesById(
-		UJointManager* TargetJointManager,
-		const FJointScriptLinkerFileEntry& FileEntry,
-		const FString& KnownId,
-		TSubclassOf<UJointNodeBase> NodeClassForCreation,
-		bool& bCreatedNewNode,
-		bool bLinkWithScript = true,
-		bool bClearIdIfCreatedNewNode = true
-	);
-	
-	
-public:
-	
-	/**
-	 * Link the provided Joint Ed Graph Node with the script file entry and external identifier.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
-	static void LinkNodeWithScript(
-		UJointEdGraphNode* TargetEdNode,
-		const FJointScriptLinkerFileEntry& FileEntry,
-		const FString& Id
-	);
-	
-	/**
-	 * Link the provided Joint Script Parser with the script file entry.
-	 * This will also save the parser's settings to the script linker, so that the parser can be used for reimporting and other operations that require the parser's settings.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
-	static void LinkParserWithScript(
-		UJointScriptParser* Parser,
-		const FJointScriptLinkerFileEntry& FileEntry
-	);
-
-	/**
-	 * Unlink the provided Joint Ed Graph Node from its script linkage.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
-	static void UnlinkNodeFromScript(
-		UJointEdGraphNode* TargetEdNode
-	);
-	
-	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
-	static void ClearIdKeyFromScriptLinkage(
-		const FJointScriptLinkerFileEntry& FileEntry,
-		const FString& Id
-	);
-	
-	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
-	static void ClearNodeGuidFromScriptLinkage(
-		const FJointScriptLinkerFileEntry& FileEntry,
-		const FGuid& NodeGuid
-	);
-	
-	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
-	static void LinkNodesWithScriptBulk(
-		const TArray<UJointEdGraphNode*>& TargetEdNodes,
-		const FJointScriptLinkerFileEntry& FileEntry,
-		const FString& Id
-	);
-	
-	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
-	static void UnlinkNodesFromScriptBulk(
-		const TArray<UJointEdGraphNode*>& TargetEdNodes
-	);
-	
 public:
 	
 	/**
@@ -311,47 +174,49 @@ public:
 public:
 	
 	/**
-	 * Get the external identifier linked to the provided Joint Ed Graph Node from the script file entry.
-	 */
-	UFUNCTION(BlueprintPure, Category="Joint Editor Utilities")
-	static FJointScriptLinkerNodeSet GetNodeGuidsLinkedWithScript(
-		UJointManager* TargetJointManager,
-		const FJointScriptLinkerFileEntry& FileEntry,
-		const FString& Id
-	);
-	
-	UFUNCTION(BlueprintPure, Category="Joint Editor Utilities")
-	static TMap<FString, FJointScriptLinkerNodeSet> GetAllNodeGuidsLinkedWithScript(
-		UJointManager* TargetJointManager,
-		const FJointScriptLinkerFileEntry& FileEntry
-	);
-	
-public:
-	
-	/**
 	 * Set the property that makes the provided Joint Ed Graph Node fit its size to its content.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
 	static void SetBaseNodeFitSizeToContent(UJointEdGraphNode* TargetEdNode, bool bFit = true);
 	
+	/**
+	 * Resize the provided Joint Ed Graph Node to the new size.
+	 */
 	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
 	static void ResizeNode(UJointEdGraphNode* TargetEdNode, const FVector2D& NewSize);
 	
+	/**
+	 * Get the position of the provided Joint Ed Graph Node.
+	 */
 	UFUNCTION(BlueprintPure, Category="Joint Editor Utilities")
 	static FVector2D GetNodePosition(const UJointEdGraphNode* TargetEdNode);
 	
+	/**
+	 * Set the position of the provided Joint Ed Graph Node to the new position.
+	 */
 	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
 	static void SetNodePosition(UJointEdGraphNode* TargetEdNode, const FVector2D& NewPosition);
-	
+
+	/**
+	 * Arrange every node of every graph of the Joint manager in columns by their links and sizes (FJointGraphArranger::ArrangeNodes):
+	 * each node right of the nodes that link to it, the entry node in its place. One undo step per graph.
+	 * The sizes come from an open graph editor; without one they are estimated, and corrected when a graph editor shows the graph.
+	 * @param TargetJointManager The Joint manager.
+	 * @param LevelSpacingX The gap between two columns.
+	 * @param NodeSpacingY The gap between two nodes of a column.
+	 */
 	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
-	static void AlignNodes(
+	static void AutomaticallyAlignNodesFromEntry(
 		UJointManager* TargetJointManager,
-		float LevelSpacingX = 600.f,
-		float NodeSpacingY = 600.f
+		float LevelSpacingX = 120.f,
+		float NodeSpacingY = 60.f
 	);
 	
 public:
 	
+	/**
+	 * Get the Joint Ed Node settings from the provided Joint Ed Graph Node.
+	 */
 	UFUNCTION(BlueprintPure, Category="Joint Editor Utilities")
 	static FJointEdNodeSetting GetEdNodeSettings(UJointEdGraphNode* TargetEdNode);
 	
@@ -404,6 +269,16 @@ public:
 	static void ConnectToRootNode(
 		UJointEdGraphNode* Node,
 		FJointEdPinData Pin
+	);
+
+	static void MakeConnectionFromTheDraggedPin(
+		UEdGraphPin* FromPin,
+		UEdGraphNode* ConnectedNode
+	);
+
+	static bool TryMakeConnectionBetweenPins(
+		UEdGraphPin* FromPin,
+		UEdGraphPin* ToPin
 	);
 
 	
@@ -467,7 +342,7 @@ public:
 	 * calling this function will 'save' the current state of the object to the transaction buffer for undo/redo support, so it can restore to this state later.
 	 * @note see UObject::Modify for more details.
 	 */
-	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
+	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities", meta=(JointScriptHidden))
 	static void ModifyObject(UObject* TargetObject);
 	
 public:
@@ -483,7 +358,7 @@ public:
 	/**
 	 * Fire a notification.
 	 */
-	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities")
+	UFUNCTION(BlueprintCallable, Category="Joint Editor Utilities", meta=(JointScriptHidden))
 	static void FireNotification(
 		FText NotificationTitleText,
 		FText NotificationText,

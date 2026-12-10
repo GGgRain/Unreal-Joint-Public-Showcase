@@ -1,0 +1,85 @@
+# The vocabulary of the Joint public showcase: the words its graphs share (Joint DSL, JointDslGrammar.md 3.3).
+# The showcase knows its own conventions: the robot's mesh component, its montage folder, the hint widget.
+import "joint-native.jdsl"
+
+const montages = /Game/Global/Characters/Pekorobo/Animations/Montages
+const hidden = [JointNative.Widget.DontDisplayWithBasicLogic]
+
+# The dialogue widget of the showcase: follows the speakers, and moves the participants' eyes and faces.
+# example: widget = ShowcaseWidget()
+# fade=false: the widget doesn't fade behind walls.
+object ShowcaseWidget(follow: bool = true, fade: bool = none) -> widget:
+  $id = DF_DialogueWidget()
+  $id.locator = DF_DW_Locator("Dialogue Widget Fragment"=@$id, bShouldUseFadeBehindWall=$fade)
+  if $follow:
+    $id.follow = DF_DW_Locator_StartFollowingSpeakers(DialogueWidgetLocatorFragment=@$id.locator)
+  $id.events = DF_Sample_WBVER2DialogueWidgetParticipantEventsHandler(DialogueWidget=@$id)
+
+# The robot's facial animation.
+# example: Face(robot)
+object Face(who: participant):
+  DF_Showcase_PlayFacialAnimation(Participant=@$who)
+
+# A montage of the robot, by the end of its name: Hello plays AM_Unq_Montage_Hello.
+# example: Pose(robot, Hello, rate=1.2)
+object Pose(who: participant, name: name, rate: number = none, wait: bool = none):
+  DF_PlayMontage(Montage=$montages/AM_Unq_Montage_$name, "Play Rate"=$rate, bWaitUntilFinish=$wait, TargetSkeletalMeshComponentName="CharacterMesh0", TargetParticipant=@$who)
+
+# A hint that pops up on the screen.
+# example: Hint("Press X to continue.")
+object Hint(text: text, style: style = hints):
+  $id = DF_Showcase_PopUpHintWidget()
+    $id.text = DF_Text(Text=$text, TextStyleInstance=@$style, NodeTags=$hidden)
+
+# A beat with only a hint: it waits for a skip (or holds for some seconds), and can play a level sequence meanwhile.
+# The block plays after the hint. play: the sequence, ended after the skip (its id: <tip>.show).
+# example: welcome = Tip("Hints look like this.")
+object Tip(text: text = none, play: asset<LevelSequence> = none, hold: number = none, wait: bool = true):
+  $id = JN_Foundation()
+    $id.seq = DF_Sequence()
+      if $text:
+        Hint($text)
+      if $play:
+        $id.show = Show($play)
+      slot
+      if $hold:
+        Wait($hold)
+      else:
+        if $wait:
+          Skip()
+      if $play:
+        ShowEnd($id.show)
+
+# A level sequence that hides the player. End it with ShowEnd.
+object Show(sequence: asset<LevelSequence>):
+  DF_SpawnLevelSequence(SequenceToPlay=$sequence, PlaybackSettings=MovieSceneSequencePlaybackSettings{ bAutoPlay=true bHidePlayer=true })
+
+object ShowEnd(show: node):
+  DF_EndLevelSequence(SpawnLevelSequenceNode=@$show)
+
+# Interrupts the node it is attached to when the condition in the block happens, and goes to `to`.
+# example: Break(ouch) + OnCollision($robot_actor) in its block
+object Break(to: node):
+  $id = DF_Break(BreakTo=[@$to], bUseBreakTo=true)
+    slot
+  $id:"On Break" -> $to
+
+# The break condition: the player touches the actor.
+object OnCollision(actor: actor):
+  DF_Showcase_Break_OnCollision(Character=$actor)
+
+# The robot complains, then goes back to `back`.
+# example: ouch = Ouch(robot, back=hello)
+object Ouch(who: participant, back: node):
+  $id = $who:
+    Face($who)
+    "Ouch!"
+    DF_Sustain()
+    Face($who)
+    " Please be careful...!"
+  $id.anyway = $who: wait=false
+    Pose($who, Proud)
+    Face($who)
+    "Anyway!"
+    DF_Sustain()
+  $id -> $id.anyway -> $back

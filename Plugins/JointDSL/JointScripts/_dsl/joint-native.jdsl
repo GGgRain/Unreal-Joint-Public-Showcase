@@ -1,0 +1,321 @@
+# The JointNative vocabulary of the Joint DSL: dialogue written like a screenplay, made of JointNative nodes.
+# Import it with: import "joint-native.jdsl"
+# Design: Docs/JointDslGrammar.md (3.1).
+#
+# A project changes an object with `override object Name(...)`, a form with `override syntax ...`, and a constant with
+# `override const ...` in its own vocabulary (Plugins/*/JointScripts/_dsl, JointScripts/_dsl).
+
+# --- manager: the things the whole dialogue uses ------------------------------------------------------------------------
+
+# A text style table for the texts of the dialogue. Lines, texts and selects use the one named `style`.
+# example: style = TextStyle(/JointNative/Widget/RichText/DT_JointSampleTextStyleTable.DT_JointSampleTextStyleTable)
+object TextStyle(table: asset<DataTable>) -> style:
+  $id = DF_TextStyle(TextStyleTable=$table)
+
+# The players of the session. Votes and skips count the players named `players`.
+# example: players = Players()
+object Players() -> players:
+  $id = DF_Players()
+  $id.grab = DF_GrabPlayers(DF_Players=@$id)
+
+# A participant of the dialogue, found by its gameplay tag. Its name is used as a speaker: `alice: "Hello."`.
+# search=false: don't look for the participant component in the world by itself.
+# example: alice = Participant(Character.Alice)
+object Participant(tag: tag, search: bool = none) -> participant:
+  $id = DF_Participant(ParticipantTag=$tag, bAllowCollectingParticipantComponentOnWorldAutomatically=$search)
+
+# The dialogue widget that shows the lines. By default it follows the speakers on the screen.
+# follow=false: it stays where it is. depth: the distance from the camera where it is drawn.
+# example: widget = DialogueWidget()
+object DialogueWidget(follow: bool = true, depth: number = none) -> widget:
+  $id = DF_DialogueWidget()
+  $id.locator = DF_DW_Locator("Dialogue Widget Fragment"=@$id, "Screen Space Deprojection World Depth"=$depth)
+  if $follow:
+    $id.follow = DF_DW_Locator_StartFollowingSpeakers(DialogueWidgetLocatorFragment=@$id.locator)
+
+# --- lines ---------------------------------------------------------------------------------------------------------------
+
+# One beat of dialogue: the speakers say the text to the listeners, then the block plays in the order written.
+# The beat waits once, at its end, until the players skip it. It doesn't when its block ends with Wait(...), has Skip(...)
+# or a choice, or with wait=false.
+# example: greet = alice -> bob: "Hello."
+# example: greet = alice:
+object Line(route: route = none, text: text = none, wait: bool = true, style: style = style, players: players = players):
+  $id.seq = DF_Sequence()
+    if $route.to:
+      $id.who = DF_SpeakerAndListener(Speakers=[for s in $route.from: @$s], Listeners=[for l in $route.to: @$l])
+    else:
+      if $route.from:
+        $id.who = DF_SpeakerAndListener(Speakers=[for s in $route.from: @$s])
+    if $text:
+      $id.text = DF_Text(Text=$text, TextStyleInstance=@$style)
+    slot
+    if $wait and not has(Skip) and not has(WaitEveryone) and not last(Wait) and not has(Choice) and not has(Vote):
+      $id.wait = DF_ServerClient_WaitSkip(SkippablePlayers=@$players)
+
+# A beat: the block plays in the order written, with no text and no wait of its own.
+# example: wrapup = Beat()
+object Beat():
+  $id.seq = DF_Sequence()
+    slot
+
+# More text in the same beat, after what is above it. wait=true: wait for a skip right after this text.
+# example: Text(" And one more thing.", wait=true)
+object Text(text: text, wait: bool = false, style: style = style, players: players = players):
+  $id = DF_Text(Text=$text, TextStyleInstance=@$style)
+  if $wait:
+    $id.wait = DF_ServerClient_WaitSkip(SkippablePlayers=@$players)
+
+# The speakers (and the listeners after ->) say the text; the block plays after it.
+# example: greet = alice -> bob: "Hello."
+syntax top, block Said: who:participant+ ["->" to:participant+] ":" [text:text]
+  = Line(who -> to, text)
+
+# A beat with no speaker.
+# example: intro = "A quiet signal hums through the station."
+syntax top Narration: text:text
+  = Line(text=text)
+
+# More text in the beat above.
+# example: " ... and a little pause."
+syntax block in Said MoreText: text:text
+  = Text(text)
+
+# --- choices -------------------------------------------------------------------------------------------------------------
+
+# The players vote on the choices under it. Choice lines (`- "text" -> target`) that follow each other are put in one Vote:
+# write Vote(...) for its settings, with the choice lines under it.
+# countdown: seconds to vote. only=true: only the players count. withdraw=true: a vote can be taken back.
+# example: Vote(countdown=10)
+object Vote(countdown: number = none, players: players = players, only: bool = none, withdraw: bool = none):
+  $id = DF_ServerClient_Vote(VoteCountdownDuration=$countdown, VotablePlayers=@$players, bUseVotablePlayers=$only, bAllowWithdrawal=$withdraw)
+    slot
+
+# One option of a vote.
+# example: Select("Follow the route")
+object Select(text: text, style: style = style):
+  $id = DF_Select()
+    $id.text = DF_Text(Text=$text, TextStyleInstance=@$style)
+
+# A choice: the players vote for one; the choice lines that follow each other are one vote.
+# example: - "Follow the route" -> investigate
+syntax block in Said Choice: "-" text:text ["->" target:node]
+  = Select(text) -> target
+  group Vote()
+
+# --- values --------------------------------------------------------------------------------------------------------------
+
+# Seconds: Wait(2s).
+syntax value Seconds: n:number "s" = n
+
+# A share: Skip(ratio=50%).
+syntax value Percent: n:number "%" = n / 100
+
+# --- waiting -------------------------------------------------------------------------------------------------------------
+
+# Waits for some seconds, then goes on.
+# example: Wait(2s)
+object Wait(seconds: number):
+  $id = DF_Sustain(Duration=$seconds)
+
+# Waits until the players skip. ratio: the share of the players that is needed.
+# example: Skip()
+object Skip(ratio: number = none, players: players = players):
+  $id = DF_ServerClient_WaitSkip(LinearAmountOfPlayerCountToSkip=$ratio, SkippablePlayers=@$players)
+
+# Waits until every player skips (in a networked session). ratio: the share of the players that is needed.
+# example: WaitEveryone()
+object WaitEveryone(ratio: number = none, players: players = players):
+  $id = DF_ServerClient_WaitSkip(LinearAmountOfPlayerCountToSkip=$ratio, SkippablePlayers=@$players, bWaitUntilAllPlayersSkips=true)
+
+# --- camera --------------------------------------------------------------------------------------------------------------
+
+# A camera for the dialogue, with its updater. The updater holds the camera at the transform CameraMove gives,
+# or follows the participants (follow=true, or CameraFollow()).
+# at: where the camera is spawned, ex) at={"Translation": {"X": 0, "Y": 0, "Z": 200}}
+# example: camera = Camera()
+object Camera(at: any = none, follow: bool = false) -> camera:
+  $id = DF_Camera(OptionalSpawnTransform=$at)
+  $id.updater = DF_CameraUpdater(Camera=@$id)
+  if $follow:
+    $id.mode = DF_ChangeCameraUpdaterMode(CameraUpdater=@$id.updater, "Mode Flag"=NewEnumerator1)
+  else:
+    $id.mode = DF_ChangeCameraUpdaterMode(CameraUpdater=@$id.updater, "Mode Flag"=NewEnumerator0)
+
+# The players look through the camera. blend: seconds to blend to it.
+# example: CameraOn(blend=0.5)
+object CameraOn(camera: camera = camera, blend: number = none):
+  $id = DF_SetViewTarget(TargetCameraFragment=@$camera, BlendTime=$blend)
+
+# The players look through their own pawn again.
+# example: CameraOff()
+object CameraOff(blend: number = none):
+  $id = DF_SetViewTargetToControlledPawn(BlendTime=$blend)
+
+# The camera goes to a transform (and holds there). snap=true: at once.
+# example: CameraMove({"Translation": {"X": 0, "Y": 0, "Z": 200}}, snap=true)
+object CameraMove(to: any, snap: bool = none, camera: camera = camera):
+  $id = DF_SetCameraTransform(CameraUpdater=@$camera.updater, "Target Camera Transform"=$to, bSnap=$snap)
+
+# The camera follows the speakers and the listeners.
+# example: CameraFollow()
+object CameraFollow(camera: camera = camera):
+  $id = DF_ChangeCameraUpdaterMode(CameraUpdater=@$camera.updater, "Mode Flag"=NewEnumerator1)
+
+# The camera holds at the transform CameraMove gave.
+# example: CameraHold()
+object CameraHold(camera: camera = camera):
+  $id = DF_ChangeCameraUpdaterMode(CameraUpdater=@$camera.updater, "Mode Flag"=NewEnumerator0)
+
+# --- sound, voice, animation, cinematics ---------------------------------------------------------------------------------
+
+# Plays a sound. wait=true: the line waits until it ends. at: the participant it is attached to.
+# example: Sound(/Game/Audio/SFX_Beep.SFX_Beep)
+object Sound(sound: asset<SoundBase>, wait: bool = none, volume: number = none, at: participant = none):
+  $id = DF_SpawnSound(Sound=$sound, bWaitUntilFinish=$wait, "Volume Multiplier"=$volume, AttachTargetParticipant=@$at)
+
+# Plays a dialogue wave spoken by a participant. wait=true: the line waits until it ends.
+# example: Voice(alice, /Game/Audio/DW_Hello.DW_Hello)
+object Voice(speaker: participant, wave: asset<DialogueWave>, wait: bool = none):
+  $id = DF_PlayDialogueWaveWithParticipant("Speaker Participant Node"=@$speaker, "Dialogue Wave"=$wave, bWaitUntilFinish=$wait)
+
+# Plays an animation montage on a participant. rate: play rate. mesh: the name of the skeletal mesh component.
+# example: Montage(alice, /Game/Anim/AM_Nod.AM_Nod)
+object Montage(who: participant, montage: asset<AnimMontage>, rate: number = none, wait: bool = none, mesh: name = none):
+  $id = DF_PlayMontage(TargetParticipant=@$who, Montage=$montage, "Play Rate"=$rate, bWaitUntilFinish=$wait, TargetSkeletalMeshComponentName=$mesh)
+
+# Plays a level sequence. Name it to end it or wait for it later: film = Cinematic(...), then CinematicEnd(film).
+# wait=true: the line waits until it ends.
+# example: film = Cinematic(/Game/Cinematics/LS_Intro.LS_Intro)
+object Cinematic(sequence: asset<LevelSequence>, wait: bool = none):
+  $id = DF_SpawnLevelSequence(SequenceToPlay=$sequence, PlaybackSettings={"bAutoPlay": true}, bWaitUntilLevelSequencerEnds=$wait)
+
+# Ends a level sequence that Cinematic started.
+# example: CinematicEnd(film)
+object CinematicEnd(cinematic: node):
+  $id = DF_EndLevelSequence(SpawnLevelSequenceNode=@$cinematic)
+
+# Waits until a level sequence that Cinematic started ends.
+# example: CinematicWait(film)
+object CinematicWait(cinematic: node):
+  $id = DF_WaitLevelSequenceEnd("Spawn Level Sequence Node"=@$cinematic)
+
+# --- the dialogue widget -------------------------------------------------------------------------------------------------
+
+# Plays an animation of the dialogue widget, by its name.
+# example: WidgetAnimation(ThisAppear)
+object WidgetAnimation(animation: name, widget: widget = widget):
+  $id = DF_DW_PlayAnimation(DialogueWidgetFragment=@$widget, "Animation Name"=$animation)
+
+# Clears the text of the dialogue widget.
+# example: WidgetClear()
+object WidgetClear(widget: widget = widget):
+  $id = DF_DW_ClearText(DialogueWidgetFragment=@$widget)
+
+# Closes the dialogue widget.
+# example: WidgetClose()
+object WidgetClose(widget: widget = widget):
+  $id = DF_CloseDialogueWidget(DialogueWidgetNode=@$widget)
+
+# Sets how fast the text of the dialogue widget appears: seconds between two letters.
+# example: TextSpeed(0.003)
+object TextSpeed(seconds: number = none, widget: widget = widget):
+  $id = DF_DW_SetTextUpdateSpeed(DialogueWidgetNode=@$widget, "Text Update Frequency"=$seconds)
+
+# --- events --------------------------------------------------------------------------------------------------------------
+
+# Sends a gameplay tag to participants (their participant components receive it).
+# example: Event(Story.Event.Wave, [alice, bob])
+object Event(tag: tag, to: list<participant>):
+  $id = DF_SendEventTagToParticipants(Participants=[for p in $to: @$p], "Event Tag to Send"=$tag)
+
+# --- flow ----------------------------------------------------------------------------------------------------------------
+
+# Goes to one of the targets at random, with equal chances.
+# example: pick = Random(greet, wave, nod)
+object Random(*targets: node):
+  $id = JN_Foundation()
+    $id.random = DF_SimpleRandomization(OutputPinWeights=[for t in $targets: 0])
+  for i, t in $targets:
+    $id.random:$i -> $t
+
+# --- conditions ----------------------------------------------------------------------------------------------------------
+# A condition line joins condition fragments with && || ! and parentheses, as in C++:
+#   IsDay() && !(IsRaining() || IsLate())
+# && calls And, || calls Or, ! calls Not. The block under a condition line plays when the condition is true.
+
+# True when all the conditions under it are. What else is under it plays when it is true.
+# example: And()
+object And():
+  $id = DF_Condition_AND()
+    slot
+
+# True when one of the conditions under it is.
+# example: Or()
+object Or():
+  $id = DF_Condition_OR()
+    slot
+
+# True when the condition under it is not.
+# example: Not()
+object Not():
+  $id = DF_Condition_NOT()
+    slot
+
+syntax operator All: a "&&" b = And(a, b) precedence 2
+syntax operator Any: a "||" b = Or(a, b) precedence 1
+syntax operator Negate: "!" a = Not(a) precedence 3
+
+# Goes to `yes` when the condition under it is true, else to `no` (or nowhere, without `no`).
+# The condition is written in its block: condition fragments of the project, or a condition line.
+# example: Branch(yes=open, no=locked)
+object Branch(yes: node, no: node = none):
+  if $no:
+    $id = DF_Branching()
+      slot
+    $id:True -> $yes
+    $id:False -> $no
+  else:
+    $id = DF_Branching(bUseFalse=false)
+      slot
+    $id:True -> $yes
+
+# Plays what is under it only on the server.
+# example: OnServer
+object OnServer():
+  $id = DF_OnServer()
+    slot
+
+# Plays what is under it only on the clients.
+# example: OnClient
+object OnClient():
+  $id = DF_OnClient()
+    slot
+
+# --- other Joint graphs --------------------------------------------------------------------------------------------------
+
+# A place for a Joint graph this dialogue plays (a sub dialogue). PlayJoint, StartJoint and EndJoint take its name.
+# example: sub = JointInstance()
+object JointInstance() -> joint:
+  $id = DF_JointInstance()
+
+# Creates a Joint graph in the world, kept in a JointInstance, and starts it. start=false: start it later with StartJoint.
+# wait=true: the line waits until it ends.
+# example: PlayJoint(/Game/Story/JM_Sub.JM_Sub, sub)
+object PlayJoint(asset: asset<JointManager>, instance: joint, start: bool = none, wait: bool = none):
+  $id = DF_CreateJoint("Joint Manager"=$asset, "Target DF Joint Instance"=@$instance, bStartJoint=$start, bWaitUntilJointEnd=$wait)
+
+# Starts a Joint graph that PlayJoint created with start=false.
+# example: StartJoint(sub)
+object StartJoint(instance: joint, wait: bool = none):
+  $id = DF_StartJoint("Target DF Joint Instance"=@$instance, bWaitUntilJointEnd=$wait)
+
+# Ends a Joint graph that PlayJoint created.
+# example: EndJoint(sub)
+object EndJoint(instance: joint):
+  $id = DF_EndJoint("Target DF Joint Instance"=@$instance)
+
+# Sends a gameplay tag to a Joint graph that PlayJoint created (its skips and breaks can wait for it).
+# example: SendJointEvent(sub, Story.Event.Continue)
+object SendJointEvent(instance: joint, tag: tag):
+  $id = DF_SendEventTagToJoint("Target DF Joint Instance"=@$instance, "Event Tag to Send"=$tag)

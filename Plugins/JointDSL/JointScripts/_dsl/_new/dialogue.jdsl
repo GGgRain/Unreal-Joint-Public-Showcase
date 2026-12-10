@@ -1,0 +1,11 @@
+# A dialogue: a widget, a text style, two participants (the sample tags of the JointDSL plugin) and a first line.
+joint ${asset}
+import "joint-native.jdsl"
+
+manager
+  widget = DialogueWidget()
+  style  = TextStyle(/JointNative/Widget/RichText/DT_JointSampleTextStyleTable.DT_JointSampleTextStyleTable)
+  host   = Participant(JointDSL.Sample.Host)
+  guest  = Participant(JointDSL.Sample.Guest)
+
+hello = host -> guest: "Hello."

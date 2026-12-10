@@ -1,0 +1,85 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "joint-text.schema.json",
+	"title": "Joint text document",
+	"description": "Joint manager graph as text. Node classes and their properties are described by joint-catalog.json.",
+	"type": "object",
+	"required": ["format", "version", "asset", "graphs"],
+	"additionalProperties": false,
+	"properties": {
+		"format": { "const": "joint-text" },
+		"version": { "const": 1 },
+		"asset": { "type": "string", "pattern": "^/", "description": "Package path of the Joint manager, ex) /Game/Narrative/JM_Foo" },
+		"props": { "type": "object", "description": "Joint manager properties that differ from the class defaults." },
+		"graphs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graph" }, "description": "Root graph ('root') first, then the sub graphs." }
+	},
+	"$defs": {
+		"graph": {
+			"type": "object",
+			"required": ["id", "nodes"],
+			"additionalProperties": false,
+			"properties": {
+				"id": { "type": "string", "minLength": 1 },
+				"nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+				"links": { "type": "array", "items": { "$ref": "#/$defs/link" } }
+			}
+		},
+		"node": {
+			"type": "object",
+			"required": ["id"],
+			"additionalProperties": false,
+			"properties": {
+				"id": { "type": "string", "minLength": 1, "description": "Unique in the document." },
+				"kind": { "enum": ["node", "manager", "connector", "reroute", "composite", "tunnel", "comment", "unknown"], "default": "node" },
+				"class": { "type": "string", "description": "Node instance class path. Required for the 'node' kind." },
+				"guid": { "type": "string", "description": "Node instance guid. Optional - derived from the asset and the id when missing." },
+				"edClass": { "type": "string", "description": "Editor node class path. Only when it differs from the default editor class of the node class." },
+				"graph": { "type": "string", "description": "Sub graph id of a 'composite' node." },
+				"tunnel": { "enum": ["entry", "exit"], "description": "The side of its sub graph a 'tunnel' node is." },
+				"pins": {
+					"type": "object",
+					"additionalProperties": false,
+					"description": "The pins of a 'composite' node, by direction. Its tunnel nodes have the same pins.",
+					"properties": {
+						"in": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+						"out": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+					}
+				},
+				"comment": { "type": "string" },
+				"wraps": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "The top level nodes a 'comment' box goes around. A box without a layout is fitted around them." },
+				"meta": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Data of the format that wrote the node. Joint keeps it and writes it back, and never reads it." },
+				"props": { "type": "object", "description": "Node instance properties that differ from the class defaults." },
+				"ed": { "type": "object", "description": "Editor node properties that differ from the editor class defaults." },
+				"layout": { "$ref": "#/$defs/layout" },
+				"fragments": { "type": "array", "items": { "$ref": "#/$defs/node" }, "description": "Attached fragments in execution order." }
+			}
+		},
+		"layout": {
+			"type": "object",
+			"required": ["x", "y"],
+			"additionalProperties": false,
+			"properties": {
+				"x": { "type": "number" },
+				"y": { "type": "number" },
+				"w": { "type": "number" },
+				"h": { "type": "number" }
+			}
+		},
+		"link": {
+			"type": "object",
+			"required": ["from", "fromPin", "to", "toPin"],
+			"additionalProperties": false,
+			"properties": {
+				"from": { "type": "string", "description": "Id of the node that owns the output pin (a fragment id when the pin comes from a fragment)." },
+				"fromPin": { "type": "string", "description": "Pin name. '#index' is appended when the name repeats on the same node." },
+				"to": { "type": "string" },
+				"toPin": { "type": "string" },
+				"via": {
+					"type": "array",
+					"items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+					"description": "The points of the link: the positions of the reroute nodes the layout placed on it. Missing: the link keeps its route."
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,25 @@
+# The example of the JointDSL plugin: a short dialogue with a choice (Docs/JointDslGrammar.md).
+# The asset /JointDSL/Examples/JM_DslExample is linked to this file: save the file with the editor open to apply it.
+joint /JointDSL/Examples/JM_DslExample
+import "joint-native.jdsl"
+
+manager
+  widget = DialogueWidget()
+  style  = TextStyle(/JointNative/Widget/RichText/DT_JointSampleTextStyleTable.DT_JointSampleTextStyleTable)
+  host   = Participant(JointDSL.Sample.Host)
+  guest  = Participant(JointDSL.Sample.Guest)
+
+greet  = host -> guest: "Welcome to the kitchen! Ready to cook?"
+answer = guest -> host: "Almost. What do we make first?"
+  - "Soup" -> soup
+  - "Salad" -> salad
+
+soup = host -> guest: "Then fetch the big pot."
+  Wait(1)
+  " And mind the stove."
+-> done
+
+salad = host -> guest: "Then wash the greens."
+-> done
+
+done = host: "Good. Let's begin."

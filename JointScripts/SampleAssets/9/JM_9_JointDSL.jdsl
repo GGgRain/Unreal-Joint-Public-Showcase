@@ -1,0 +1,60 @@
+joint /Game/SampleAssets/9/JM_9_JointDSL
+import "joint-native.jdsl"
+import "showcase.jdsl"
+assets DataTable = /Game/Global/Widgets
+
+# The asset /Game/SampleAssets/9/JM_9_JointDSL is linked to this file. With the editor open, save the file and the asset follows.
+
+manager
+  style = TextStyle(DT_CoolTextStyles)
+  hints = TextStyle(DT_HintTextStyles)
+  placeholder1 = Participant(JointPublicShowcase.Participant.Placeholder.1, false)
+  widget = DialogueWidget()
+  DF_Sample_WBVER2DialogueWidgetParticipantEventsHandler()
+  DF_Showcase_ProvideEyeControlLookAt()
+
+note "Written in a text file"
+welcome = Tip("This dialogue is not made in the graph editor: it is a text file, JointScripts/SampleAssets/9/JM_9_JointDSL.jdsl."#0FCDCC0D3D32200C10526612BFBB0620)
+hello = placeholder1:
+  Pose(placeholder1, Hello)
+  "Hi! Everything I say here is written in a text file."#5002EB1390315E5033A49694BE2BA588
+linked = placeholder1:
+  "The file is a Joint DSL script, and this Joint manager is linked to it."#21E11D462974522805C910BE3A850E9E
+saved = placeholder1:
+  Pose(placeholder1, Proud)
+  "Change a line and save the file: the editor applies it to the asset, and you can undo it like any edit."#BEE81F811987F2318D489AEC9FB8EFDB
+note "A choice that comes back"
+ask = placeholder1:
+  Pose(placeholder1, Asking)
+  "What do you want to hear about?"#412362F9504D4B7D5D1605174BC99D38
+  - "Writing a graph"#640A018451049A973442A5645FB0E0C7 -> writing
+  - "Moving an existing graph"#04F4D195E3A0D512E4647AB0C4DE4F88 -> moving
+  - "Working in a team"#8B977E1FC328DB2660916BB8541ED0C9 -> team
+  - "That's all, thanks!"#801D14A4CFAC66F185D7EA04AA54719C -> bye
+
+writing = placeholder1:
+  "A line like this one is a whole node: who speaks, what they say, and a wait for the player."#2D478B68F8F10BB53E665E48D743A07D
+words = placeholder1:
+  Pose(placeholder1, Wondering1)
+  "A project adds its own words in a vocabulary, like the hints and poses of this showcase."#BC6BB9C496F95B262D079FB2FD1E7D97
+back_writing = placeholder1:
+  "The file stays short, and it compiles to the same nodes you could place by hand."#EE8EE99DF528200D569687902849241B
+-> ask as "More questions"
+
+moving = placeholder1:
+  "An existing Joint manager can move to a script too."#2E676393680AEE02738E07B8B4522446
+adopt = placeholder1:
+  Pose(placeholder1, Salute)
+  "Its nodes keep their objects, so level sequences and node pointers that point at them keep working."#360C601FDA370B7C8B984D43A6AD9340
+-> ask as "More questions"
+
+team = placeholder1:
+  "Scripts merge like code. Commit each file together with its saved asset: the game uses the asset."#A14A0941674465436245F2B7B9A1875B
+check = placeholder1:
+  Pose(placeholder1, Proud)
+  "When the editor starts, it tells you which assets differ from their files, for example after a pull."#F2D27C91B3C391CC31F01A476239485A
+-> ask as "More questions"
+
+bye = placeholder1:
+  Pose(placeholder1, Hello)
+  "Open the file in Visual Studio Code with the Joint DSL extension to see the graph beside the text. Bye!"#B176A9C5602306D83D1049ACD1848892

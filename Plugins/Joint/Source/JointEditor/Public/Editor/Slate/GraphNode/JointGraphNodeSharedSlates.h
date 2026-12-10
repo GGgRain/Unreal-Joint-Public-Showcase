@@ -1,4 +1,4 @@
-//Copyright 2022~2024 DevGrain. All Rights Reserved.
+﻿//Copyright 2022~2024 DevGrain. All Rights Reserved.
 
 #pragma once
 
@@ -110,9 +110,13 @@ class JOINTEDITOR_API SJointGraphNodeInsertPoint : public SCompoundWidget
 public:
 
 	SLATE_BEGIN_ARGS(SJointGraphNodeInsertPoint)
+	: _InsertIndex(INDEX_NONE)
+	, _Orientation(Orient_Horizontal)
 	{
 	}
 	SLATE_ARGUMENT(int, InsertIndex)
+	/** The direction the sub nodes are laid out in. */
+	SLATE_ARGUMENT(EOrientation, Orientation)
 	SLATE_ARGUMENT(TSharedPtr<SJointGraphNodeBase>, ParentGraphNodeSlate)
 SLATE_END_ARGS()
 
@@ -138,7 +142,16 @@ public:
 	 * Index of where the node will be inserted by this slate's action.
 	 */
 	int InsertIndex = INDEX_NONE;
-	
+
+	/** The direction the sub nodes are laid out in. */
+	EOrientation Orientation = Orient_Horizontal;
+
+	/** The room on each side of the shown bar that takes a drop too, along the orientation. */
+	static constexpr float DropMargin = 3.6f;
+
+	/** How far the point reaches out of the edge of its sub node, so that its bar is at the gap to the next sub node. */
+	static constexpr float Outset = 7.5f;
+
 public:
 
 	virtual FReply OnDragOver(const FGeometry& MyGeometry, const FDragDropEvent& DragDropEvent) override;
@@ -208,7 +221,7 @@ public:
 
 /**
  * A slate that help editing the FJointNodePointer property in the graph.
- * JOINT 2.8 : not maintained anymore.
+ * JOINT 2.8f : not maintained anymore.
  */
 
 class JOINTEDITOR_API SJointNodePointerSlate : public SCompoundWidget
@@ -224,8 +237,8 @@ public:
 		_BorderArgs(SJointOutlineBorder::FArguments()
 			.OuterBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
 			.InnerBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
-			.OutlineNormalColor(FLinearColor(0.04, 0.04, 0.04))
-			.OutlineHoverColor(FLinearColor(0.4, 0.4, 0.5))
+			.OutlineNormalColor(FLinearColor(0.04f, 0.04f, 0.04f))
+			.OutlineHoverColor(FLinearColor(0.4f, 0.4f, 0.5f))
 			.ContentPadding(FJointEditorStyle::Margin_Normal)
 			.HAlign(HAlign_Fill)
 			.VAlign(VAlign_Center)
@@ -269,6 +282,9 @@ public:
 	TSharedPtr<STextBlock> DisplayNameBlock;
 
 	TSharedPtr<STextBlock> RawNameBlock;
+
+	/** What the slate shows on the Tree visual style, instead of the border and the buttons. */
+	TSharedPtr<class SJointTreeNodePicker> TreePicker;
 
 public:
 

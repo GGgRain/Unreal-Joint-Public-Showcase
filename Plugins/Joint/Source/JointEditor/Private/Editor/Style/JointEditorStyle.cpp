@@ -1,4 +1,4 @@
-//Copyright 2022~2024 DevGrain. All Rights Reserved.
+﻿//Copyright 2022~2024 DevGrain. All Rights Reserved.
 
 #include "JointEditorStyle.h"
 
@@ -65,21 +65,21 @@ const FMargin FJointEditorStyle::Margin_Normal(FMargin(4));
 const FMargin FJointEditorStyle::Margin_Small(FMargin(2));
 const FMargin FJointEditorStyle::Margin_Tiny(FMargin(1));
 
-const FMargin FJointEditorStyle::Margin_Shadow(FMargin(4.5));
-const FMargin FJointEditorStyle::Margin_SubNode(FMargin(1.5));
+const FMargin FJointEditorStyle::Margin_Shadow(FMargin(4.5f));
+const FMargin FJointEditorStyle::Margin_SubNode(FMargin(1.5f));
 
 
-const FLinearColor FJointEditorStyle::Color_Normal(0.006, 0.006, 0.006);
-const FLinearColor FJointEditorStyle::Color_Hover(0.1, 0.1, 0.15);
-const FLinearColor FJointEditorStyle::Color_Selected(0.2, 0.2, 0.25);
+const FLinearColor FJointEditorStyle::Color_Normal(0.006f, 0.006f, 0.006f);
+const FLinearColor FJointEditorStyle::Color_Hover(0.1f, 0.1f, 0.15f);
+const FLinearColor FJointEditorStyle::Color_Selected(0.2f, 0.2f, 0.25f);
 const FLinearColor FJointEditorStyle::Color_Disabled(0, 0, 0, 0);
 
 const FLinearColor FJointEditorStyle::Color_SolidNormal(1, 1, 1);
-const FLinearColor FJointEditorStyle::Color_SolidHover(1, 1, 1, 0.7);
-const FLinearColor FJointEditorStyle::Color_SolidSelected(1, 1, 1, 0.8);
+const FLinearColor FJointEditorStyle::Color_SolidHover(1, 1, 1, 0.7f);
+const FLinearColor FJointEditorStyle::Color_SolidSelected(1, 1, 1, 0.8f);
 
 
-const FLinearColor FJointEditorStyle::Color_Node_TabBackground(0.009, 0.009, 0.012);
+const FLinearColor FJointEditorStyle::Color_Node_TabBackground(0.009f, 0.009f, 0.012f);
 const FLinearColor FJointEditorStyle::Color_Node_Inactive(0.08f, 0.08f, 0.08f);
 const FLinearColor FJointEditorStyle::Color_Node_Selected(0.75f, 0.75f, 1.00f);
 const FLinearColor FJointEditorStyle::Color_Node_Invalid(1.f, 0.f, 0.f);
@@ -120,10 +120,6 @@ TSharedRef<ISlateStyle> FJointEditorStyle::Create()
 	Style->Set("ClassIcon.JointBuildPreset", new Joint_IMAGE_BRUSH("Icon/Ico_JointBuildPreset", Icon16x16));
 	Style->Set("ClassThumbnail.JointNodePreset", new Joint_IMAGE_BRUSH("Icon/Ico_JointNodePreset", Icon128x128));
 	Style->Set("ClassIcon.JointNodePreset", new Joint_IMAGE_BRUSH("Icon/Ico_JointNodePreset", Icon16x16));
-	Style->Set("ClassThumbnail.JointScriptParser", new Joint_IMAGE_BRUSH("Icon/Ico_JointScriptParser", Icon128x128));
-	Style->Set("ClassIcon.JointScriptParser", new Joint_IMAGE_BRUSH("Icon/Ico_JointScriptParser", Icon16x16));
-	Style->Set("ClassThumbnail.JointScriptLinker", new Joint_IMAGE_BRUSH("Icon/Ico_JointScriptLinker", Icon128x128));
-	Style->Set("ClassIcon.JointScriptLinker", new Joint_IMAGE_BRUSH("Icon/Ico_JointScriptLinker", Icon16x16));
 
 	//UX Border 
 
@@ -131,6 +127,21 @@ TSharedRef<ISlateStyle> FJointEditorStyle::Create()
 	Style->Set("JointUI.Border.Solid", new FSlateRoundedBoxBrush(FLinearColor::White, 0.f));
 	Style->Set("JointUI.Border.Round", new FSlateRoundedBoxBrush(FLinearColor::White, 4.f));
 	Style->Set("JointUI.Border.Sphere", new FSlateRoundedBoxBrush(FLinearColor::White, 12.f));
+
+	//The Tree visual style of the graph nodes
+	Style->Set("JointUI.Tree.Header", new FSlateRoundedBoxBrush(FLinearColor::FromSRGBColor(FColor(0x2F, 0x2F, 0x2F)), FVector4(3.f, 3.f, 0.f, 0.f)));
+	Style->Set("JointUI.Tree.Group", new FSlateRoundedBoxBrush(FLinearColor::FromSRGBColor(FColor(0x26, 0x26, 0x26)), 4.f, FLinearColor::FromSRGBColor(FColor(0x36, 0x36, 0x36)), 1.f));
+	Style->Set("JointUI.Tree.Row", new FSlateRoundedBoxBrush(FLinearColor::FromSRGBColor(FColor(0x26, 0x26, 0x26)), 4.f));
+	Style->Set("JointUI.Tree.Well", new FSlateRoundedBoxBrush(FLinearColor::FromSRGBColor(FColor(0x15, 0x15, 0x15)), 3.f, FLinearColor::FromSRGBColor(FColor(0x38, 0x38, 0x38)), 1.f));
+	Style->Set("JointUI.Tree.Badge", new FSlateRoundedBoxBrush(FLinearColor::FromSRGBColor(FColor(0x38, 0x38, 0x38)), 7.f));
+	Style->Set("JointUI.Tree.Accent", new FSlateRoundedBoxBrush(FLinearColor::White, 1.5f));
+	Style->Set("JointUI.Tree.HeaderAlone", new FSlateRoundedBoxBrush(FLinearColor::FromSRGBColor(FColor(0x2F, 0x2F, 0x2F)), 3.f));
+	Style->Set("JointUI.Tree.Capsule", new FSlateRoundedBoxBrush(FLinearColor::White, 7.f));
+	Style->Set("JointUI.Tree.HeaderBand", new FSlateRoundedBoxBrush(FLinearColor::White, FVector4(3.f, 3.f, 0.f, 0.f)));
+	//The pins' tabs, rounded on the side away from the node: an output's on the right, an input's on the left.
+	Style->Set("JointUI.Tree.PinTab.Output", new FSlateRoundedBoxBrush(FLinearColor::White, FVector4(0.f, 3.f, 3.f, 0.f)));
+	Style->Set("JointUI.Tree.PinTab.Input", new FSlateRoundedBoxBrush(FLinearColor::White, FVector4(3.f, 0.f, 0.f, 3.f)));
+	Style->Set("JointUI.Tree.Line", new Joint_IMAGE_BRUSH("Graph/Node/TreeLine", FVector2D(2.f, 6.f), FLinearColor::White, ESlateBrushTileType::Vertical));
 
 	Style->Set("JointUI.Border.NodeShadow", new Joint_BOX_BRUSH("Graph/Node/NodeShadowX48", Icon64x64, FMargin(0.12f)));
 	Style->Set("JointUI.Border.NodeShadowSphere",
@@ -154,30 +165,37 @@ TSharedRef<ISlateStyle> FJointEditorStyle::Create()
 	}
 
 	//TextBlock In editor
-	Joint_AssignTextBlockStyle(Regular_h1, "JointUI.TextBlock.Regular.h1", "Regular", 13, FLinearColor(0.9,0.9,0.9,1))
-	Joint_AssignTextBlockStyle(Regular_h2, "JointUI.TextBlock.Regular.h2", "Regular", 11, FLinearColor(0.9,0.9,0.9,1))
-	Joint_AssignTextBlockStyle(Regular_h3, "JointUI.TextBlock.Regular.h3", "Regular", 9, FLinearColor(0.9,0.9,0.9,1))
-	Joint_AssignTextBlockStyle(Regular_h4, "JointUI.TextBlock.Regular.h4", "Regular", 8, FLinearColor(0.9,0.9,0.9,1))
-	Joint_AssignTextBlockStyle(Regular_h5, "JointUI.TextBlock.Regular.h5", "Regular", 7, FLinearColor(0.9,0.9,0.9,1))
-	Joint_AssignTextBlockStyle(Regular_h6, "JointUI.TextBlock.Regular.h6", "Regular", 5, FLinearColor(0.9,0.9,0.9,1))
+	Joint_AssignTextBlockStyle(Regular_h1, "JointUI.TextBlock.Regular.h1", "Regular", 13, FLinearColor(0.9f,0.9f,0.9f,1))
+	Joint_AssignTextBlockStyle(Regular_h2, "JointUI.TextBlock.Regular.h2", "Regular", 11, FLinearColor(0.9f,0.9f,0.9f,1))
+	Joint_AssignTextBlockStyle(Regular_h3, "JointUI.TextBlock.Regular.h3", "Regular", 9, FLinearColor(0.9f,0.9f,0.9f,1))
+	Joint_AssignTextBlockStyle(Regular_h4, "JointUI.TextBlock.Regular.h4", "Regular", 8, FLinearColor(0.9f,0.9f,0.9f,1))
+	Joint_AssignTextBlockStyle(Regular_h5, "JointUI.TextBlock.Regular.h5", "Regular", 7, FLinearColor(0.9f,0.9f,0.9f,1))
+	Joint_AssignTextBlockStyle(Regular_h6, "JointUI.TextBlock.Regular.h6", "Regular", 5, FLinearColor(0.9f,0.9f,0.9f,1))
 
-	Joint_AssignTextBlockStyle(Black_h1, "JointUI.TextBlock.Black.h1", "Black", 13, FLinearColor(0.9,0.9,0.9,1))
-	Joint_AssignTextBlockStyle(Black_h2, "JointUI.TextBlock.Black.h2", "Black", 11, FLinearColor(0.9,0.9,0.9,1))
-	Joint_AssignTextBlockStyle(Black_h3, "JointUI.TextBlock.Black.h3", "Black", 9, FLinearColor(0.9,0.9,0.9,1))
-	Joint_AssignTextBlockStyle(Black_h4, "JointUI.TextBlock.Black.h4", "Black", 8, FLinearColor(0.9,0.9,0.9,1))
-	Joint_AssignTextBlockStyle(Black_h5, "JointUI.TextBlock.Black.h5", "Black", 7, FLinearColor(0.9,0.9,0.9,1))
-	Joint_AssignTextBlockStyle(Black_h6, "JointUI.TextBlock.Black.h6", "Black", 5, FLinearColor(0.9,0.9,0.9,1))
+	Joint_AssignTextBlockStyle(Black_h1, "JointUI.TextBlock.Black.h1", "Black", 13, FLinearColor(0.9f,0.9f,0.9f,1))
+	Joint_AssignTextBlockStyle(Black_h2, "JointUI.TextBlock.Black.h2", "Black", 11, FLinearColor(0.9f,0.9f,0.9f,1))
+	Joint_AssignTextBlockStyle(Black_h3, "JointUI.TextBlock.Black.h3", "Black", 9, FLinearColor(0.9f,0.9f,0.9f,1))
+	Joint_AssignTextBlockStyle(Black_h4, "JointUI.TextBlock.Black.h4", "Black", 8, FLinearColor(0.9f,0.9f,0.9f,1))
+	Joint_AssignTextBlockStyle(Black_h5, "JointUI.TextBlock.Black.h5", "Black", 7, FLinearColor(0.9f,0.9f,0.9f,1))
+	Joint_AssignTextBlockStyle(Black_h6, "JointUI.TextBlock.Black.h6", "Black", 5, FLinearColor(0.9f,0.9f,0.9f,1))
 
-	Joint_AssignTextBlockStyle(Italic_h1, "JointUI.TextBlock.Italic.h1", "Italic", 13, FLinearColor(0.9,0.9,0.9,1))
-	Joint_AssignTextBlockStyle(Italic_h2, "JointUI.TextBlock.Italic.h2", "Italic", 11, FLinearColor(0.9,0.9,0.9,1))
-	Joint_AssignTextBlockStyle(Italic_h3, "JointUI.TextBlock.Italic.h3", "Italic", 9, FLinearColor(0.9,0.9,0.9,1))
-	Joint_AssignTextBlockStyle(Italic_h4, "JointUI.TextBlock.Italic.h4", "Italic", 8, FLinearColor(0.9,0.9,0.9,1))
-	Joint_AssignTextBlockStyle(Italic_h5, "JointUI.TextBlock.Italic.h5", "Italic", 7, FLinearColor(0.9,0.9,0.9,1))
-	Joint_AssignTextBlockStyle(Italic_h6, "JointUI.TextBlock.Italic.h6", "Italic", 5, FLinearColor(0.9,0.9,0.9,1))
+	Joint_AssignTextBlockStyle(Italic_h1, "JointUI.TextBlock.Italic.h1", "Italic", 13, FLinearColor(0.9f,0.9f,0.9f,1))
+	Joint_AssignTextBlockStyle(Italic_h2, "JointUI.TextBlock.Italic.h2", "Italic", 11, FLinearColor(0.9f,0.9f,0.9f,1))
+	Joint_AssignTextBlockStyle(Italic_h3, "JointUI.TextBlock.Italic.h3", "Italic", 9, FLinearColor(0.9f,0.9f,0.9f,1))
+	Joint_AssignTextBlockStyle(Italic_h4, "JointUI.TextBlock.Italic.h4", "Italic", 8, FLinearColor(0.9f,0.9f,0.9f,1))
+	Joint_AssignTextBlockStyle(Italic_h5, "JointUI.TextBlock.Italic.h5", "Italic", 7, FLinearColor(0.9f,0.9f,0.9f,1))
+	Joint_AssignTextBlockStyle(Italic_h6, "JointUI.TextBlock.Italic.h6", "Italic", 5, FLinearColor(0.9f,0.9f,0.9f,1))
 
+
+	Joint_AssignTextBlockStyle(TreeName, "JointUI.TextBlock.TreeName", "Regular", 9, FLinearColor::White)
+	Joint_AssignTextBlockStyle(TreeClass, "JointUI.TextBlock.TreeClass", "Regular", 8, FLinearColor::FromSRGBColor(FColor(0xA8, 0xA8, 0xA8)))
+	Joint_AssignTextBlockStyle(TreeValue, "JointUI.TextBlock.TreeValue", "Regular", 8, FLinearColor::FromSRGBColor(FColor(0xE6, 0xE6, 0xE6)))
+	Joint_AssignTextBlockStyle(TreeLabel, "JointUI.TextBlock.TreeLabel", "Regular", 8, FLinearColor::FromSRGBColor(FColor(0xC8, 0xC8, 0xC8)))
+	Joint_AssignTextBlockStyle(TreeMuted, "JointUI.TextBlock.TreeMuted", "Regular", 8, FLinearColor::FromSRGBColor(FColor(0x8A, 0x8A, 0x8A)))
+	Joint_AssignInlineEditableTextBlockStyle(InlineEditableTextBlock_TreeName, "JointUI.InlineEditableTextBlock.TreeName", TreeName)
 
 	FTextBlockStyle NodeRenameTextBlockStyle = Regular_h4;
-	NodeRenameTextBlockStyle.ColorAndOpacity = FLinearColor(0.9, 0.9, 0.9, 0.7);
+	NodeRenameTextBlockStyle.ColorAndOpacity = FLinearColor(0.9f, 0.9f, 0.9f, 0.7f);
 	Joint_AssignInlineEditableTextBlockStyle(InlineEditableTextBlock_NodeTitleInlineEditableText, "JointUI.InlineEditableTextBlock.NodeTitleInlineEditableText", NodeRenameTextBlockStyle)
 
 	Joint_AssignInlineEditableTextBlockStyle(InlineEditableTextBlock_Regular_h1, "JointUI.InlineEditableTextBlock.Regular.h1", Regular_h1)

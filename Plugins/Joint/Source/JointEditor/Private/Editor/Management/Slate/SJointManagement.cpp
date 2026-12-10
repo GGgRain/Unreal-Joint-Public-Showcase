@@ -1,4 +1,4 @@
-//Copyright 2022~2024 DevGrain. All Rights Reserved.
+﻿//Copyright 2022~2024 DevGrain. All Rights Reserved.
 
 #include "Slate/SJointManagement.h"
 
@@ -56,7 +56,7 @@ void SJointManagement::Construct(const FArguments& InArgs)
 		}
 	}
 	
-	TSharedPtr<FTabManager::FLayout> DebuggerLayout = FTabManager::NewLayout("JointManagementLayout_V1.1.1")
+	TSharedPtr<FTabManager::FLayout> DebuggerLayout = FTabManager::NewLayout("JointManagementLayout_V1.2.0")
 		->AddArea(
 			FTabManager::NewPrimaryArea()
 			->SetOrientation(Orient_Horizontal)
@@ -110,7 +110,7 @@ void SJointManagement::Construct(const FArguments& InArgs)
 			MakeToolbar()
 		]
 		+ SVerticalBox::Slot()
-		.Padding(2.0)
+		.Padding(2.0f)
 		[
 			TabContents
 		]

@@ -125,7 +125,7 @@ bool UVolt_ASM_InterpColor::IsActive()
 
 		if(bRateBasedNeverFinish) return true;
 
-		if(CastedVar) return FLinearColor::Dist(CastedVar->Value, TargetColor) > 0.001 ;
+		if(CastedVar) return FLinearColor::Dist(CastedVar->Value, TargetColor) > 0.001f ;
 
 		break;
 		
@@ -139,3 +139,7 @@ bool UVolt_ASM_InterpColor::IsActive()
 	return false;
 }
 
+void UVolt_ASM_InterpColor::GetVariableTypes(TArray<TSubclassOf<UVoltVariableBase>>& OutTypes) const
+{
+	OutTypes.AddUnique(UVoltVar_ColorAndOpacity::StaticClass());
+}

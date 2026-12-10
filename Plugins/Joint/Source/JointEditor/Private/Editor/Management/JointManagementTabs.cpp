@@ -1,4 +1,4 @@
-//Copyright 2022~2024 DevGrain. All Rights Reserved.
+﻿//Copyright 2022~2024 DevGrain. All Rights Reserved.
 
 #include "JointManagementTabs.h"
 
@@ -17,14 +17,12 @@
 #include "PropertyCustomizationHelpers.h"
 #include "ScopedTransaction.h"
 #include "EditorTools/SJointNotificationWidget.h"
-#include "EditorWidget/SJointManagerImportingPopup.h"
 #include "Framework/MultiBox/MultiBoxBuilder.h"
 #include "Framework/Notifications/NotificationManager.h"
 #include "Kismet2/KismetEditorUtilities.h"
 #include "Markdown/SJointMDSlate_Admonitions.h"
 #include "Misc/FileHelper.h"
 #include "Misc/MessageDialog.h"
-#include "Script/JointScriptSettings.h"
 #include "UObject/CoreRedirects.h"
 #include "Widgets/Docking/SDockTab.h"
 #include "Widgets/Images/SImage.h"
@@ -86,60 +84,6 @@ const FName FJointManagementTab_JointEditorUtilityTab::GetTabId()
 }
 
 const ETabState::Type FJointManagementTab_JointEditorUtilityTab::GetInitialTabState()
-{
-	return IJointManagementSubTab::GetInitialTabState();
-}
-
-FJointManagementTab_JointEditorScriptLinkerTab::FJointManagementTab_JointEditorScriptLinkerTab()
-{
-}
-
-FJointManagementTab_JointEditorScriptLinkerTab::~FJointManagementTab_JointEditorScriptLinkerTab()
-{
-}
-
-TSharedRef<IJointManagementSubTab> FJointManagementTab_JointEditorScriptLinkerTab::MakeInstance()
-{
-	return MakeShareable(new FJointManagementTab_JointEditorScriptLinkerTab);
-}
-
-void FJointManagementTab_JointEditorScriptLinkerTab::RegisterTabSpawner(const TSharedPtr<FTabManager>& TabManager)
-{
-	TSharedPtr<FWorkspaceItem> JointEditorGroup = GetParentTabHandler().Pin()->GetActiveGroupFor("JointEditor");
-
-	if (!JointEditorGroup)
-	{
-		JointEditorGroup = TabManager->AddLocalWorkspaceMenuCategory(LOCTEXT("JointEditorGroupName", "Joint Editor"));
-
-		GetParentTabHandler().Pin()->AddActiveGroup("JointEditor", JointEditorGroup);
-	}
-
-	TabManager->RegisterTabSpawner(
-				  GetTabId()
-				  , FOnSpawnTab::CreateLambda(
-					  [=](const FSpawnTabArgs&)
-					  {
-						  return SNew(SDockTab)
-							  .TabRole(ETabRole::PanelTab)
-							  .Label(LOCTEXT("ScriptLinkerTabTitle", "Joint Script Management"))
-							  [
-								  SNew(SJointEditorScriptLinkerTab)
-							  ];
-					  }
-				  )
-			  )
-			  .SetDisplayName(LOCTEXT("JointScriptManagementTabTitle", "Joint Script Management"))
-			  .SetTooltipText(LOCTEXT("JointScriptManagementTooltipText", "Open the Joint Script Management tab."))
-			  .SetGroup(JointEditorGroup.ToSharedRef())
-			  .SetIcon(FSlateIcon(FJointEditorStyle::GetStyleSetName(),"ClassThumbnail.JointScriptLinker"));
-}
-
-const FName FJointManagementTab_JointEditorScriptLinkerTab::GetTabId()
-{
-	return "TAB_JointEditorScriptLinkerTab";
-}
-
-const ETabState::Type FJointManagementTab_JointEditorScriptLinkerTab::GetInitialTabState()
 {
 	return IJointManagementSubTab::GetInitialTabState();
 }
@@ -269,10 +213,10 @@ TSharedRef<SWidget> SJointEditorUtilityTab::CreateInvalidateSection()
 	return SNew(SJointOutlineBorder)
 		.InnerBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
 		.OuterBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
-		.NormalColor(FLinearColor(0.015, 0.015, 0.02))
-		.HoverColor(FLinearColor(0.04, 0.04, 0.06))
-		.OutlineNormalColor(FLinearColor(0.015, 0.015, 0.02))
-		.OutlineHoverColor(FLinearColor(0.5, 0.5, 0.5))
+		.NormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+		.HoverColor(FLinearColor(0.04f, 0.04f, 0.06f))
+		.OutlineNormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+		.OutlineHoverColor(FLinearColor(0.5f, 0.5f, 0.5f))
 		.ContentPadding(FJointEditorStyle::Margin_Normal)
 		.HAlign(HAlign_Fill)
 		.VAlign(VAlign_Top)
@@ -357,7 +301,7 @@ TSharedRef<SWidget> SJointEditorUtilityTab::CreateInvalidateSection()
 				[
 					SNew(STextBlock)
 					.Text(LOCTEXT("CleanUpNodes",
-					              "Clean-up orphened nodes in the projects. This doesn't need to be done twice, it's for the assets from old versions (before 2.8)"))
+					              "Clean-up orphened nodes in the projects. This doesn't need to be done twice, it's for the assets from old versions (before 2.8f)"))
 				]
 				+ SHorizontalBox::Slot()
 				.AutoWidth()
@@ -379,7 +323,7 @@ TSharedRef<SWidget> SJointEditorUtilityTab::CreateInvalidateSection()
 			[
 				SNew(STextBlock)
 				.TextStyle(FJointEditorStyle::Get(), "JointUI.TextBlock.Regular.h2")
-				.Text(LOCTEXT("2.9Tooltip", "Joint 2.9"))
+				.Text(LOCTEXT("2.9Tooltip", "Joint 2.9f"))
 			]
 			+ SVerticalBox::Slot()
 			.AutoHeight()
@@ -393,7 +337,7 @@ TSharedRef<SWidget> SJointEditorUtilityTab::CreateInvalidateSection()
 				[
 					SNew(STextBlock)
 					.Text(LOCTEXT("UpdateEdSettingsNodes",
-					              "Move the old editor node setting related properties to the new structure. This doesn't need to be done twice, it's for the assets from old versions. (before 2.9)"))
+					              "Move the old editor node setting related properties to the new structure. This doesn't need to be done twice, it's for the assets from old versions. (before 2.9f)"))
 				]
 				+ SHorizontalBox::Slot()
 				.AutoWidth()
@@ -417,10 +361,10 @@ TSharedRef<SWidget> SJointEditorUtilityTab::CreateGraphSection()
 	return SNew(SJointOutlineBorder)
 		.InnerBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
 		.OuterBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
-		.NormalColor(FLinearColor(0.015, 0.015, 0.02))
-		.HoverColor(FLinearColor(0.04, 0.04, 0.06))
-		.OutlineNormalColor(FLinearColor(0.015, 0.015, 0.02))
-		.OutlineHoverColor(FLinearColor(0.5, 0.5, 0.5))
+		.NormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+		.HoverColor(FLinearColor(0.04f, 0.04f, 0.06f))
+		.OutlineNormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+		.OutlineHoverColor(FLinearColor(0.5f, 0.5f, 0.5f))
 		.ContentPadding(FJointEditorStyle::Margin_Normal)
 		.HAlign(HAlign_Fill)
 		.VAlign(VAlign_Top)
@@ -963,68 +907,6 @@ FReply SJointEditorUtilityTab::ResetNodeEditorStyle()
 }
 
 
-void SJointEditorScriptLinkerTab::Construct(const FArguments& InArgs)
-{
-	ChildSlot.DetachWidget();
-	
-	FPropertyEditorModule& PropertyEditorModule = FModuleManager::GetModuleChecked<FPropertyEditorModule>(
-				"PropertyEditor");
-
-	FDetailsViewArgs DetailsViewArgs;
-	DetailsViewArgs.NameAreaSettings = FDetailsViewArgs::ENameAreaSettings::HideNameArea;
-	DetailsViewArgs.bHideSelectionTip = true;
-	DetailsViewArgs.bAllowSearch = true;
-	DetailsViewArgs.bShowScrollBar = true;
-	//DetailsViewArgs.ViewIdentifier = FName(FGuid::NewGuid().ToString());
-		
-	DetailsView = PropertyEditorModule.CreateDetailView(DetailsViewArgs);
-	DetailsView->SetObject(UJointScriptSettings::Get());
-
-	ChildSlot
-	[
-		SNew(SBorder)
-		.BorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Image.GraphBackground"))
-		.BorderBackgroundColor(FJointEditorStyle::Color_Node_TabBackground)
-		.Padding(FJointEditorStyle::Margin_Normal)
-		.HAlign(HAlign_Fill)
-		.VAlign(VAlign_Fill)
-		[
-			SNew(SScrollBox)
-			+ SScrollBox::Slot()
-			.Padding(FJointEditorStyle::Margin_Normal)
-			.HAlign(HAlign_Fill)
-			.VAlign(VAlign_Center)
-			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.HAlign(HAlign_Left)
-				.VAlign(VAlign_Center)
-				[
-					SNew(SImage)
-					.Image(FJointEditorStyle::Get().GetBrush("ClassThumbnail.JointScriptLinker"))
-					.DesiredSizeOverride(FVector2D(48, 48))
-				]
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.HAlign(HAlign_Left)
-				.VAlign(VAlign_Center)
-				[
-					SNew(STextBlock)
-					.TextStyle(FJointEditorStyle::Get(), "JointUI.TextBlock.Regular.h1")
-					.Text(LOCTEXT("ScriptLinkerTabTitle", "Joint Script Management"))
-				]
-			]
-			+ SScrollBox::Slot()
-			.Padding(FJointEditorStyle::Margin_Normal)
-			.HAlign(HAlign_Fill)
-			.VAlign(VAlign_Fill)
-			[
-				DetailsView.ToSharedRef()
-			]
-		]
-	];
-}
 
 FJointManagementTab_NodeClassManagementTab::FJointManagementTab_NodeClassManagementTab()
 {
@@ -1104,7 +986,7 @@ void SJointEditorNodeClassManagementTab::Construct(const FArguments& InArgs)
 	RegisterTabSpawners(TabManager.ToSharedRef());
 
 
-	TSharedPtr<FTabManager::FLayout> DebuggerLayout = FTabManager::NewLayout("JointNodeClassManagementTab_V1.1")
+	TSharedPtr<FTabManager::FLayout> DebuggerLayout = FTabManager::NewLayout("JointNodeClassManagementTab_V1.1f")
 		->AddArea(FTabManager::NewPrimaryArea()
 		          ->SetOrientation(Orient_Horizontal)
 		          ->Split(
@@ -1153,7 +1035,7 @@ void SJointEditorNodeClassManagementTab::Construct(const FArguments& InArgs)
 			MenuBarBuilder.MakeWidget()
 		]
 		+ SVerticalBox::Slot()
-		.Padding(2.0)
+		.Padding(2.0f)
 		[
 			TabContents
 		]
@@ -1261,10 +1143,10 @@ void SJointEditorTap_MissingClassesMap::Construct(const FArguments& InArgs)
 					SNew(SJointOutlineBorder)
 					.InnerBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
 					.OuterBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
-					.NormalColor(FLinearColor(0.015, 0.015, 0.02))
-					.HoverColor(FLinearColor(0.04, 0.04, 0.06))
-					.OutlineNormalColor(FLinearColor(0.015, 0.015, 0.02))
-					.OutlineHoverColor(FLinearColor(0.5, 0.5, 0.5))
+					.NormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+					.HoverColor(FLinearColor(0.04f, 0.04f, 0.06f))
+					.OutlineNormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+					.OutlineHoverColor(FLinearColor(0.5f, 0.5f, 0.5f))
 					.ContentPadding(FJointEditorStyle::Margin_Normal * 2)
 					.HAlign(HAlign_Fill)
 					.VAlign(VAlign_Fill)
@@ -1315,10 +1197,10 @@ void SJointEditorTap_MissingClassesMap::Construct(const FArguments& InArgs)
 				SNew(SJointOutlineBorder)
 				.InnerBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
 				.OuterBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
-				.NormalColor(FLinearColor(0.015, 0.015, 0.02))
-				.HoverColor(FLinearColor(0.04, 0.04, 0.06))
-				.OutlineNormalColor(FLinearColor(0.015, 0.015, 0.02))
-				.OutlineHoverColor(FLinearColor(0.5, 0.5, 0.5))
+				.NormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+				.HoverColor(FLinearColor(0.04f, 0.04f, 0.06f))
+				.OutlineNormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+				.OutlineHoverColor(FLinearColor(0.5f, 0.5f, 0.5f))
 				.ContentPadding(FJointEditorStyle::Margin_Normal)
 				.HAlign(HAlign_Fill)
 				.VAlign(VAlign_Fill)
@@ -1424,10 +1306,10 @@ void SJointEditorTap_MissingClassesMap::Construct(const FArguments& InArgs)
 				SNew(SJointOutlineBorder)
 				.InnerBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
 				.OuterBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
-				.NormalColor(FLinearColor(0.015, 0.015, 0.02))
-				.HoverColor(FLinearColor(0.04, 0.04, 0.06))
-				.OutlineNormalColor(FLinearColor(0.015, 0.015, 0.02))
-				.OutlineHoverColor(FLinearColor(0.5, 0.5, 0.5))
+				.NormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+				.HoverColor(FLinearColor(0.04f, 0.04f, 0.06f))
+				.OutlineNormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+				.OutlineHoverColor(FLinearColor(0.5f, 0.5f, 0.5f))
 				.ContentPadding(FJointEditorStyle::Margin_Normal)
 				.HAlign(HAlign_Fill)
 				.VAlign(VAlign_Fill)
@@ -1565,10 +1447,10 @@ FReply SJointEditorTap_MissingClassesMap::AllocatedRedirectionRefresh()
 			SNew(SJointOutlineBorder)
 			.InnerBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
 			.OuterBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
-			.NormalColor(FLinearColor(0.015, 0.015, 0.02))
-			.HoverColor(FLinearColor(0.04, 0.04, 0.06))
-			.OutlineNormalColor(FLinearColor(0.015, 0.015, 0.02))
-			.OutlineHoverColor(FLinearColor(0.5, 0.5, 0.5))
+			.NormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+			.HoverColor(FLinearColor(0.04f, 0.04f, 0.06f))
+			.OutlineNormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+			.OutlineHoverColor(FLinearColor(0.5f, 0.5f, 0.5f))
 			.ContentPadding(FJointEditorStyle::Margin_Normal * 2)
 			.HAlign(HAlign_Fill)
 			.VAlign(VAlign_Fill)
@@ -1639,10 +1521,10 @@ FReply SJointEditorTap_MissingClassesMap::MissingClassRefresh()
 				SNew(SJointOutlineBorder)
 				.InnerBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
 				.OuterBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
-				.NormalColor(FLinearColor(0.015, 0.015, 0.02))
-				.HoverColor(FLinearColor(0.04, 0.04, 0.06))
-				.OutlineNormalColor(FLinearColor(0.015, 0.015, 0.02))
-				.OutlineHoverColor(FLinearColor(0.5, 0.5, 0.5))
+				.NormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+				.HoverColor(FLinearColor(0.04f, 0.04f, 0.06f))
+				.OutlineNormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+				.OutlineHoverColor(FLinearColor(0.5f, 0.5f, 0.5f))
 				.ContentPadding(FJointEditorStyle::Margin_Normal * 2)
 				.HAlign(HAlign_Fill)
 				.VAlign(VAlign_Fill)
@@ -1663,10 +1545,10 @@ FReply SJointEditorTap_MissingClassesMap::MissingClassRefresh()
 			SNew(SJointOutlineBorder)
 			.InnerBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
 			.OuterBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
-			.NormalColor(FLinearColor(0.015, 0.015, 0.02))
-			.HoverColor(FLinearColor(0.04, 0.04, 0.06))
-			.OutlineNormalColor(FLinearColor(0.015, 0.015, 0.02))
-			.OutlineHoverColor(FLinearColor(0.5, 0.5, 0.5))
+			.NormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+			.HoverColor(FLinearColor(0.04f, 0.04f, 0.06f))
+			.OutlineNormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+			.OutlineHoverColor(FLinearColor(0.5f, 0.5f, 0.5f))
 			.ContentPadding(FJointEditorStyle::Margin_Normal * 2)
 			.HAlign(HAlign_Fill)
 			.VAlign(VAlign_Fill)
@@ -1875,10 +1757,10 @@ void FJointEditorTap_RedirectionInstance::Construct(const FArguments& InArgs)
 		SNew(SJointOutlineBorder)
 		.InnerBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
 		.OuterBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
-		.NormalColor(FLinearColor(0.015, 0.015, 0.02))
-		.HoverColor(FLinearColor(0.04, 0.04, 0.06))
-		.OutlineNormalColor(FLinearColor(0.015, 0.015, 0.02))
-		.OutlineHoverColor(FLinearColor(0.5, 0.5, 0.5))
+		.NormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+		.HoverColor(FLinearColor(0.04f, 0.04f, 0.06f))
+		.OutlineNormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+		.OutlineHoverColor(FLinearColor(0.5f, 0.5f, 0.5f))
 		.ContentPadding(FJointEditorStyle::Margin_Normal * 2)
 		.HAlign(HAlign_Fill)
 		.VAlign(VAlign_Fill)
@@ -1968,11 +1850,11 @@ void FJointEditorTap_MissingClassInstance::Construct(const FArguments& InArgs)
 		SNew(SJointOutlineBorder)
 		.InnerBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
 		.OuterBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
-		.NormalColor(FLinearColor(0.015, 0.015, 0.02))
-		.HoverColor(FLinearColor(0.04, 0.04, 0.06))
-		.OutlineNormalColor(FLinearColor(0.015, 0.015, 0.02))
-		.OutlineHoverColor(FLinearColor(0.5, 0.5, 0.5))
-		.ContentPadding(FJointEditorStyle::Margin_Normal * 2)
+		.NormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+		.HoverColor(FLinearColor(0.04f, 0.04f, 0.06f))
+		.OutlineNormalColor(FLinearColor(0.015f, 0.015f, 0.02f))
+		.OutlineHoverColor(FLinearColor(0.5f, 0.5f, 0.5f))
+		.ContentPadding(FJointEditorStyle::Margin_Normal * 2.f)
 		.HAlign(HAlign_Fill)
 		.VAlign(VAlign_Fill)
 		[

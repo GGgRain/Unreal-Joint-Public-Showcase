@@ -1,4 +1,4 @@
-//Copyright 2022~2024 DevGrain. All Rights Reserved.
+﻿//Copyright 2022~2024 DevGrain. All Rights Reserved.
 
 
 #include "GraphNode/JointGraphNodeSharedSlates.h"
@@ -34,6 +34,8 @@
 
 #include "GraphNode/SJointGraphNodeBase.h"
 #include "GraphNode/SJointGraphNodeSubNodeBase.h"
+#include "GraphNode/JointTreeNodeStyle.h"
+#include "GraphNode/SJointTreeNodePicker.h"
 #include "Module/Volt_ASM_Delay.h"
 #include "Module/Volt_ASM_InterpRenderOpacity.h"
 #include "Module/Volt_ASM_InterpWidgetTransform.h"
@@ -133,10 +135,35 @@ void SJointGraphPinOwnerNodeBox::PopulateSlate()
 {
 	this->ChildSlot.DetachWidget();
 
-	FLinearColor Color = this->TargetNode ? this->TargetNode->GetNodeTitleColor() * 0.2 : FLinearColor::Black;
+	//Tree: the sub node's name, muted, over its pins, which touch the node's edge.
+	if (OwnerGraphNode.IsValid() && OwnerGraphNode.Pin()->IsTreeStyle())
+	{
+		this->ChildSlot[
+			SNew(SVerticalBox)
+			.Visibility(EVisibility::SelfHitTestInvisible)
+			+ SVerticalBox::Slot()
+			.Padding(FMargin(8.f, 4.f, 8.f, 0.f))
+			.AutoHeight()
+			[
+				SNew(STextBlock)
+				.Visibility(EVisibility::SelfHitTestInvisible)
+				.Text(GetName())
+				.TextStyle(FJointEditorStyle::Get(), "JointUI.TextBlock.TreeClass")
+			]
+			+ SVerticalBox::Slot()
+			.AutoHeight()
+			[
+				SAssignNew(PinBox, SVerticalBox)
+				.Visibility(EVisibility::SelfHitTestInvisible)
+			]
+		];
+		return;
+	}
 
-	FLinearColor NonAlphaColor = this->TargetNode ? this->TargetNode->GetNodeTitleColor() * 0.05 : FLinearColor::Black;
-	NonAlphaColor = NonAlphaColor.GetClamped(0.012, 1);
+	FLinearColor Color = this->TargetNode ? this->TargetNode->GetNodeTitleColor() * 0.2f : FLinearColor::Black;
+
+	FLinearColor NonAlphaColor = this->TargetNode ? this->TargetNode->GetNodeTitleColor() * 0.05f : FLinearColor::Black;
+	NonAlphaColor = NonAlphaColor.GetClamped(0.012f, 1);
 	NonAlphaColor.A = 1;
 
 	this->ChildSlot[
@@ -161,7 +188,7 @@ void SJointGraphPinOwnerNodeBox::PopulateSlate()
 			/*
 			SNew(SJointOutlineBorder)
 			.NormalColor(Color)
-			.HoverColor(NonAlphaColor * 1.3)
+			.HoverColor(NonAlphaColor * 1.3f)
 			.OutlineNormalColor(Color)
 			.OutlineHoverColor(NonAlphaColor * 6)
 			.InnerBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
@@ -194,10 +221,12 @@ void SJointGraphPinOwnerNodeBox::AddPin(const TSharedRef<SGraphPin>& TargetPin)
 {
 	TargetPin->SetOwner(StaticCastSharedRef<SGraphNode>(this->OwnerGraphNode.Pin().ToSharedRef()));
 
+	const bool bTree = OwnerGraphNode.IsValid() && OwnerGraphNode.Pin()->IsTreeStyle();
+
 	PinBox.Pin()->AddSlot()
-	      .Padding(FJointEditorStyle::Margin_Tiny)
+	      .Padding(bTree ? FMargin(0.f, 2.f) : FJointEditorStyle::Margin_Tiny)
 	      .AutoHeight()
-	      .HAlign(HAlign_Left)
+	      .HAlign(bTree && TargetPin->GetDirection() == EGPD_Input ? HAlign_Right : HAlign_Left)
 	      .VAlign(VAlign_Center)
 	[
 		TargetPin
@@ -214,8 +243,17 @@ void SJointGraphNodeInsertPoint::Construct(const FArguments& InArgs)
 {
 	ParentGraphNodeSlate = InArgs._ParentGraphNodeSlate;
 	InsertIndex = InArgs._InsertIndex;
+	Orientation = InArgs._Orientation;
 
 	SetCanTick(false);
+
+	//It lies over the edge of a sub node: out of a drag, the mouse goes to the sub node.
+	SetVisibility(TAttribute<EVisibility>::CreateLambda([]()
+	{
+		const TSharedPtr<FDragDropOperation> Operation = FSlateApplication::Get().GetDragDroppingContent();
+
+		return Operation.IsValid() && Operation->IsOfType<FDragJointGraphNode>() ? EVisibility::Visible : EVisibility::HitTestInvisible;
+	}));
 
 	PopulateSlate();
 }
@@ -225,12 +263,13 @@ void SJointGraphNodeInsertPoint::PopulateSlate()
 	this->ChildSlot.DetachWidget();
 
 	this->ChildSlot
+	.Padding(Orientation == Orient_Horizontal ? FMargin(DropMargin, 0.f) : FMargin(0.f, DropMargin))
 	[
 		SAssignNew(SlateBorder, SBorder)
-		.RenderTransformPivot(FVector2D(0.5, 0.5))
+		.RenderTransformPivot(FVector2D(0.5f, 0.5f))
 		.RenderOpacity(0)
 		.BorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
-		.Padding(FJointEditorStyle::Margin_Normal * 0.6)
+		.Padding(FJointEditorStyle::Margin_Normal * 0.6f)
 	];
 }
 
@@ -257,7 +296,7 @@ void SJointGraphNodeInsertPoint::OnDragEnter(const FGeometry& MyGeometry, const 
 		(
 			VOLT_MAKE_MODULE(UVolt_ASM_InterpRenderOpacity)
 			.InterpolationMode(EVoltInterpMode::AlphaBased)
-			.AlphaBasedDuration(0.3)
+			.AlphaBasedDuration(0.3f)
 			.AlphaBasedEasingFunction(EEasingFunc::ExpoOut)
 			.AlphaBasedBlendExp(6)
 			.TargetOpacity(1),
@@ -265,17 +304,17 @@ void SJointGraphNodeInsertPoint::OnDragEnter(const FGeometry& MyGeometry, const 
 			(
 				VOLT_MAKE_MODULE(UVolt_ASM_InterpWidgetTransform)
 				.InterpolationMode(EVoltInterpMode::AlphaBased)
-				.AlphaBasedDuration(0.05)
+				.AlphaBasedDuration(0.05f)
 				.AlphaBasedEasingFunction(EEasingFunc::ExpoOut)
 				.AlphaBasedBlendExp(6)
-				.TargetWidgetTransform(FWidgetTransform(FVector2D::ZeroVector, FVector2D(1.1, 1.1),
+				.TargetWidgetTransform(FWidgetTransform(FVector2D::ZeroVector, FVector2D(1.1f, 1.1f),
 				                                        FVector2D::ZeroVector, 0)),
 				VOLT_MAKE_MODULE(UVolt_ASM_InterpWidgetTransform)
 				.InterpolationMode(EVoltInterpMode::AlphaBased)
-				.AlphaBasedDuration(0.25)
+				.AlphaBasedDuration(0.25f)
 				.AlphaBasedEasingFunction(EEasingFunc::ExpoOut)
 				.AlphaBasedBlendExp(6)
-				.TargetWidgetTransform(FWidgetTransform(FVector2D::ZeroVector, FVector2D(1.0, 1.0),
+				.TargetWidgetTransform(FWidgetTransform(FVector2D::ZeroVector, FVector2D(1.0f, 1.0f),
 				                                        FVector2D::ZeroVector, 0))
 			)
 		);
@@ -301,13 +340,13 @@ void SJointGraphNodeInsertPoint::OnDragLeave(const FDragDropEvent& DragDropEvent
 		(
 			VOLT_MAKE_MODULE(UVolt_ASM_InterpRenderOpacity)
 			.InterpolationMode(EVoltInterpMode::AlphaBased)
-			.AlphaBasedDuration(0.4)
+			.AlphaBasedDuration(0.4f)
 			.AlphaBasedEasingFunction(EEasingFunc::ExpoOut)
 			.AlphaBasedBlendExp(6)
 			.TargetOpacity(0),
 			VOLT_MAKE_MODULE(UVolt_ASM_InterpWidgetTransform)
 			.InterpolationMode(EVoltInterpMode::AlphaBased)
-			.AlphaBasedDuration(0.4)
+			.AlphaBasedDuration(0.4f)
 			.AlphaBasedEasingFunction(EEasingFunc::ExpoOut)
 			.AlphaBasedBlendExp(6)
 			.TargetWidgetTransform(FWidgetTransform(FVector2D::ZeroVector, FVector2D(0, 0), FVector2D::ZeroVector, 0))
@@ -337,7 +376,9 @@ FReply SJointGraphNodeInsertPoint::OnDrop(const FGeometry& MyGeometry, const FDr
 	Track = VOLT_PLAY_ANIM(SlateBorder, Anim);
 
 
-	if (DragConnectionOp.IsValid())
+	const TSharedPtr<SJointGraphNodeBase> ParentSlate = ParentGraphNodeSlate.Pin();
+
+	if (DragConnectionOp.IsValid() && ParentSlate.IsValid())
 	{
 		GEditor->BeginTransaction(NSLOCTEXT("JointEdTransaction", "TransactionTitle_DragDropNode",
 		                                    "Drag & Drop a sub node"));
@@ -346,24 +387,25 @@ FReply SJointGraphNodeInsertPoint::OnDrop(const FGeometry& MyGeometry, const FDr
 
 		for (TSharedRef<SGraphNode> GraphNode : DragConnectionOp->GetNodes())
 		{
-			if (GraphNode->GetType() != "SJointGraphNodeSubNodeBase") continue;
+			//By the class, and not by the exact type: the Tree style and the custom slates have their own types.
+			if (!StaticCastSharedRef<SJointGraphNodeBase>(GraphNode)->IsA(SJointGraphNodeSubNodeBase::StaticType())) continue;
 
 			TSharedRef<SJointGraphNodeSubNodeBase> GettingDroppedNodeCastedWidget = StaticCastSharedRef<
 				SJointGraphNodeSubNodeBase>(GraphNode);
 
 			UJointEdGraphNode* GettingDroppedNode = GettingDroppedNodeCastedWidget->GetCastedGraphNode();
 			UJointEdGraphNode* RemoveFrom = GettingDroppedNodeCastedWidget->GetCastedGraphNode()->ParentNode;
-			UJointEdGraphNode* AddedTo = ParentGraphNodeSlate.Pin()->GetCastedGraphNode();
+			UJointEdGraphNode* AddedTo = ParentSlate->GetCastedGraphNode();
 
 			//If any of the nodes are invalid, continue.
 			if (!(GettingDroppedNode && RemoveFrom && AddedTo)) continue;
 
-			//If the connection is not allowed, continue.
-			if (AddedTo->CanAttachSubNodeOnThis(GettingDroppedNode).Response ==
-				ECanCreateConnectionResponse::CONNECT_RESPONSE_DISALLOW && GettingDroppedNode->
-				                                                           CanAttachThisAtParentNode(AddedTo).Response
-				== ECanCreateConnectionResponse::CONNECT_RESPONSE_DISALLOW)
-				continue;
+			//A node can not go into itself.
+			if (AddedTo == GettingDroppedNode || GettingDroppedNode->GetAllSubNodesInHierarchy().Contains(AddedTo)) continue;
+
+			//If the connection is not allowed, continue. AddSubNode refuses the same, but after the node left its parent.
+			FPinConnectionResponse Response;
+			if (RemoveFrom != AddedTo && !AddedTo->CheckCanAddSubNode(GettingDroppedNode, Response)) continue;
 
 			//If current GettingDroppedNode is not seen before, newly modify it on this transaction before begin editing.
 			if (!ModifiedNodes.Contains(GettingDroppedNode))
@@ -448,30 +490,30 @@ void SJointGraphNodeInsertPoint::Highlight(const float& Delay = 0)
 			(
 				VOLT_MAKE_MODULE(UVolt_ASM_InterpWidgetTransform)
 				.InterpolationMode(EVoltInterpMode::AlphaBased)
-				.AlphaBasedDuration(0.2)
+				.AlphaBasedDuration(0.2f)
 				.AlphaBasedBlendExp(6)
 				.AlphaBasedEasingFunction(EEasingFunc::CircularInOut)
 				.bUseStartWidgetTransform(true)
-				.StartWidgetTransform(FWidgetTransform(FVector2D::ZeroVector, FVector2D(0.6, 0.6),
+				.StartWidgetTransform(FWidgetTransform(FVector2D::ZeroVector, FVector2D(0.6f, 0.6f),
 				                                       FVector2D::ZeroVector, 0))
-				.TargetWidgetTransform(FWidgetTransform(FVector2D::ZeroVector, FVector2D(0.5, 0.5),
+				.TargetWidgetTransform(FWidgetTransform(FVector2D::ZeroVector, FVector2D(0.5f, 0.5f),
 				                                        FVector2D::ZeroVector, 0)),
 				VOLT_MAKE_MODULE(UVolt_ASM_Sequence)(
 					VOLT_MAKE_MODULE(UVolt_ASM_InterpRenderOpacity)
 					.InterpolationMode(EVoltInterpMode::AlphaBased)
-					.AlphaBasedDuration(0.1)
+					.AlphaBasedDuration(0.1f)
 					.AlphaBasedBlendExp(6)
 					.AlphaBasedEasingFunction(EEasingFunc::CircularOut)
 					.bUseStartOpacity(true)
 					.StartOpacity(0)
-					.TargetOpacity(0.5),
+					.TargetOpacity(0.5f),
 					VOLT_MAKE_MODULE(UVolt_ASM_InterpRenderOpacity)
 					.InterpolationMode(EVoltInterpMode::AlphaBased)
-					.AlphaBasedDuration(0.9)
+					.AlphaBasedDuration(0.9f)
 					.AlphaBasedBlendExp(6)
 					.AlphaBasedEasingFunction(EEasingFunc::CircularIn)
 					.bUseStartOpacity(true)
-					.StartOpacity(0.5)
+					.StartOpacity(0.5f)
 					.TargetOpacity(0)
 				)
 			)
@@ -495,11 +537,11 @@ void SJointBuildPreset::PopulateSlate()
 		this->ChildSlot.DetachWidget();
 
 		FLinearColor NormalColor = Preset->PresetColor;
-		FLinearColor HoverColor = Preset->PresetColor * 1.5;
-		HoverColor.A = 0.1;
-		FLinearColor OutlineNormalColor = Preset->PresetColor * 1.5;
-		FLinearColor OutlineHoverColor = Preset->PresetColor * 1.5;
-		OutlineHoverColor.A = 0.1;
+		FLinearColor HoverColor = Preset->PresetColor * 1.5f;
+		HoverColor.A = 0.1f;
+		FLinearColor OutlineNormalColor = Preset->PresetColor * 1.5f;
+		FLinearColor OutlineHoverColor = Preset->PresetColor * 1.5f;
+		OutlineHoverColor.A = 0.1f;
 		
 		
 		FTextBlockStyle PresetTextStyle = FJointEditorStyle::Get().GetWidgetStyle<FTextBlockStyle>("JointUI.TextBlock.Black.h3");
@@ -535,11 +577,11 @@ void SJointBuildPreset::Update()
 		if (PresetBorder.IsValid())
 		{
 			FLinearColor NormalColor = Preset->PresetColor;
-			FLinearColor HoverColor = Preset->PresetColor * 1.5;
-			HoverColor.A = 0.1;
-			FLinearColor OutlineNormalColor = Preset->PresetColor * 1.5;
-			FLinearColor OutlineHoverColor = Preset->PresetColor * 1.5;
-			OutlineHoverColor.A = 0.1;
+			FLinearColor HoverColor = Preset->PresetColor * 1.5f;
+			HoverColor.A = 0.1f;
+			FLinearColor OutlineNormalColor = Preset->PresetColor * 1.5f;
+			FLinearColor OutlineHoverColor = Preset->PresetColor * 1.5f;
+			OutlineHoverColor.A = 0.1f;
 
 			PresetBorder->NormalColor = NormalColor;
 			PresetBorder->HoverColor = HoverColor;
@@ -582,7 +624,7 @@ UJointBuildPreset* SJointBuildPreset::GetBuildTargetPreset()
 
 void SJointBuildPreset::OnHovered()
 {
-	if (PresetTextBlock) PresetTextBlock->SetRenderOpacity(0.1);
+	if (PresetTextBlock) PresetTextBlock->SetRenderOpacity(0.1f);
 }
 
 
@@ -594,7 +636,7 @@ void SJointBuildPreset::OnUnHovered()
 
 void SJointNodePointerSlate::Construct(const FArguments& InArgs)
 {
-	SetRenderTransformPivot(FVector2D(0.5, 0.5));
+	SetRenderTransformPivot(FVector2D(0.5f, 0.5f));
 
 	StructureOwnerEdNode = InArgs._StructureOwnerEdNode;
 	PointerToTargetStructure = InArgs._PointerToStructure;
@@ -610,6 +652,29 @@ void SJointNodePointerSlate::Construct(const FArguments& InArgs)
 	OnUnhoveredDele = InArgs._OnUnhovered;
 	
 	SetCanTick(false);
+
+	if (JointTreeNodeStyle::IsTreeStyle())
+	{
+		//The pointer may dangle later (an array that grows): what comes from it is read now.
+		const UJointNodeBase* Node = PointerToTargetStructure ? PointerToTargetStructure->Node.Get() : nullptr;
+
+		ChildSlot
+		[
+			SAssignNew(TreePicker, SJointTreeNodePicker)
+			.Text(bShouldShowDisplayName ? InArgs._DisplayName : TAttribute<FText>(GetRawName()))
+			.SubText(bShouldShowDisplayName && bShouldShowNodeName ? GetRawName() : FText::GetEmpty())
+			.Accent(JointTreeNodeStyle::GetAccentOf(Node))
+			.OnPick(this, &SJointNodePointerSlate::OnPickupButtonPressed)
+			.OnGoTo(this, &SJointNodePointerSlate::OnGoButtonPressed)
+			.OnCopy(this, &SJointNodePointerSlate::OnCopyButtonPressed)
+			.OnPaste(this, &SJointNodePointerSlate::OnPasteButtonPressed)
+			.OnClear(this, &SJointNodePointerSlate::OnClearButtonPressed)
+			.OnHovered(this, &SJointNodePointerSlate::OnHovered)
+			.OnUnhovered(this, &SJointNodePointerSlate::OnUnhovered)
+		];
+
+		return;
+	}
 
 	SJointOutlineBorder::FArguments BorderArgs = InArgs._BorderArgs;
 
@@ -771,6 +836,8 @@ void SJointNodePointerSlate::StopHighlightingNodeOnGraph()
 
 void SJointNodePointerSlate::BlinkSelf()
 {
+	if (TreePicker.IsValid()) TreePicker->Blink();
+
 	if (BorderWidget == nullptr || BorderWidget->InnerBorder == nullptr) return;
 	
 	VOLT_STOP_ANIM(BlinkAnimTrack);
@@ -784,19 +851,19 @@ void SJointNodePointerSlate::BlinkSelf()
 		(
 			VOLT_MAKE_MODULE(UVolt_ASM_InterpBackgroundColor)
 			.InterpolationMode(EVoltInterpMode::AlphaBased)
-			.AlphaBasedDuration(0.16)
+			.AlphaBasedDuration(0.16f)
 			.AlphaBasedEasingFunction(EEasingFunc::ExpoOut)
 			.AlphaBasedBlendExp(6)
 			.bUseStartColor(true)
 			.StartColor(BorderWidget->NormalColor)
-			.TargetColor(FLinearColor(1, 1, 1, 0.5)),
+			.TargetColor(FLinearColor(1, 1, 1, 0.5f)),
 			VOLT_MAKE_MODULE(UVolt_ASM_InterpBackgroundColor)
 			.InterpolationMode(EVoltInterpMode::AlphaBased)
-			.AlphaBasedDuration(0.16)
+			.AlphaBasedDuration(0.16f)
 			.AlphaBasedEasingFunction(EEasingFunc::ExpoOut)
 			.AlphaBasedBlendExp(6)
 			.bUseStartColor(true)
-			.StartColor(FLinearColor(1, 1, 1, 0.5))
+			.StartColor(FLinearColor(1, 1, 1, 0.5f))
 			.TargetColor(BorderWidget->NormalColor)
 		)
 	);
@@ -807,9 +874,9 @@ void SJointNodePointerSlate::BlinkSelf()
 void SJointNodePointerSlate::OnHovered()
 {
 	//Overlay Show
-	BackgroundBox->SetRenderOpacity(0.5);
+	if (BackgroundBox.IsValid()) BackgroundBox->SetRenderOpacity(0.5f);
 
-	FeatureButtonsSlate->UpdateVisualOnHovered();
+	if (FeatureButtonsSlate.IsValid()) FeatureButtonsSlate->UpdateVisualOnHovered();
 	OnHoveredDele.ExecuteIfBound();
 
 	StartHighlightingNodeOnGraph();
@@ -818,9 +885,9 @@ void SJointNodePointerSlate::OnHovered()
 
 void SJointNodePointerSlate::OnUnhovered()
 {
-	BackgroundBox->SetRenderOpacity(1);
+	if (BackgroundBox.IsValid()) BackgroundBox->SetRenderOpacity(1);
 
-	FeatureButtonsSlate->UpdateVisualOnUnhovered();
+	if (FeatureButtonsSlate.IsValid()) FeatureButtonsSlate->UpdateVisualOnUnhovered();
 	OnUnhoveredDele.ExecuteIfBound();
 
 	StopHighlightingNodeOnGraph();
@@ -843,24 +910,29 @@ FReply SJointNodePointerSlate::OnPickupButtonPressed()
 		);
 
 		//Attach lambda
+		//Weak: the picking ends later (a click on the graph), and this widget may be gone by then. Held while it runs: the change
+		//of the pointer can make the node's widgets again (this one with them), in the middle of it.
 		Request.Pin()->OnNodePickingPerformed = FOnNodePickingPerformed::CreateLambda(
-			[this](UJointNodeBase* PickedNode)
+			[WeakThis = TWeakPtr<SJointNodePointerSlate>(SharedThis(this))](UJointNodeBase* PickedNode)
 			{
+				const TSharedPtr<SJointNodePointerSlate> This = WeakThis.Pin();
+				if (!This.IsValid()) return;
+
 				GEditor->BeginTransaction(NSLOCTEXT("JointEdTransaction", "TransactionTitle_NodePointerChanged",
 				                                    "Change Node Pointer"));
 				
-				OnPreNodeChangedDele.ExecuteIfBound();
+				This->OnPreNodeChangedDele.ExecuteIfBound();
 				
-				if (OnNodePointerPerformedDele.IsBound())
+				if (This->OnNodePointerPerformedDele.IsBound())
 				{
-					OnNodePointerPerformedDele.Execute(PickedNode);
+					This->OnNodePointerPerformedDele.Execute(PickedNode);
 				}
 				
-				OnPostNodeChangedDele.ExecuteIfBound();
+				This->OnPostNodeChangedDele.ExecuteIfBound();
 				
 				GEditor->EndTransaction();
 				
-				BlinkSelf();
+				This->BlinkSelf();
 			}
 		);
 	}
@@ -1045,7 +1117,7 @@ FReply SJointNodePointerSlate::OnClearButtonPressed()
 
 void SJointNodePointerSlateFeatureButtons::Construct(const FArguments& InArgs)
 {
-	SetRenderTransformPivot(FVector2D(0.5, 0.5));
+	SetRenderTransformPivot(FVector2D(0.5f, 0.5f));
 
 	SetCanTick(false);
 
@@ -1063,7 +1135,7 @@ void SJointNodePointerSlateFeatureButtons::Construct(const FArguments& InArgs)
 		[
 			SNew(SJointOutlineButton)
 			.NormalColor(FLinearColor::Transparent)
-			.HoverColor(FLinearColor(0.06, 0.06, 0.1, 1))
+			.HoverColor(FLinearColor(0.06f, 0.06f, 0.1f, 1))
 			.OutlineBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
 			.OutlineNormalColor(FLinearColor::Transparent)
 			.ContentPadding(FJointEditorStyle::Margin_Tiny)
@@ -1085,7 +1157,7 @@ void SJointNodePointerSlateFeatureButtons::Construct(const FArguments& InArgs)
 		[
 			SNew(SJointOutlineButton)
 			.NormalColor(FLinearColor::Transparent)
-			.HoverColor(FLinearColor(0.06, 0.06, 0.1, 1))
+			.HoverColor(FLinearColor(0.06f, 0.06f, 0.1f, 1))
 			.OutlineBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
 			.OutlineNormalColor(FLinearColor::Transparent)
 			.ContentPadding(FJointEditorStyle::Margin_Tiny)
@@ -1107,7 +1179,7 @@ void SJointNodePointerSlateFeatureButtons::Construct(const FArguments& InArgs)
 		[
 			SNew(SJointOutlineButton)
 			.NormalColor(FLinearColor::Transparent)
-			.HoverColor(FLinearColor(0.06, 0.06, 0.1, 1))
+			.HoverColor(FLinearColor(0.06f, 0.06f, 0.1f, 1))
 			.OutlineBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
 			.OutlineNormalColor(FLinearColor::Transparent)
 			.ContentPadding(FJointEditorStyle::Margin_Tiny)
@@ -1129,7 +1201,7 @@ void SJointNodePointerSlateFeatureButtons::Construct(const FArguments& InArgs)
 		[
 			SNew(SJointOutlineButton)
 			.NormalColor(FLinearColor::Transparent)
-			.HoverColor(FLinearColor(0.06, 0.06, 0.1, 1))
+			.HoverColor(FLinearColor(0.06f, 0.06f, 0.1f, 1))
 			.OutlineBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
 			.OutlineNormalColor(FLinearColor::Transparent)
 			.ContentPadding(FJointEditorStyle::Margin_Tiny)
@@ -1151,7 +1223,7 @@ void SJointNodePointerSlateFeatureButtons::Construct(const FArguments& InArgs)
 		[
 			SNew(SJointOutlineButton)
 			.NormalColor(FLinearColor::Transparent)
-			.HoverColor(FLinearColor(0.06, 0.06, 0.1, 1))
+			.HoverColor(FLinearColor(0.06f, 0.06f, 0.1f, 1))
 			.OutlineBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
 			.OutlineNormalColor(FLinearColor::Transparent)
 			.ContentPadding(FJointEditorStyle::Margin_Tiny)
@@ -1163,7 +1235,7 @@ void SJointNodePointerSlateFeatureButtons::Construct(const FArguments& InArgs)
 			[
 				SNew(SImage)
 				.DesiredSizeOverride(FVector2D(16, 16))
-				.ColorAndOpacity(FLinearColor(1, 0.5, 0.3))
+				.ColorAndOpacity(FLinearColor(1, 0.5f, 0.3f))
 				.Image(FJointEditorStyle::GetUEEditorSlateStyleSet().GetBrush("Icons.Unlink"))
 			]
 		]
@@ -1198,18 +1270,18 @@ void SJointNodePointerSlateFeatureButtons::UpdateVisualOnHovered()
 				(
 					VOLT_MAKE_MODULE(UVolt_ASM_InterpRenderOpacity)
 					.InterpolationMode(EVoltInterpMode::AlphaBased)
-					.AlphaBasedDuration(0.3)
+					.AlphaBasedDuration(0.3f)
 					.AlphaBasedEasingFunction(EEasingFunc::ExpoOut)
 					.AlphaBasedBlendExp(6)
 					.TargetOpacity(1),
 					VOLT_MAKE_MODULE(UVolt_ASM_InterpWidgetTransform)
 					.InterpolationMode(EVoltInterpMode::AlphaBased)
-					.AlphaBasedDuration(0.25)
+					.AlphaBasedDuration(0.25f)
 					.AlphaBasedEasingFunction(EEasingFunc::ExpoOut)
 					.AlphaBasedBlendExp(6)
 					.TargetWidgetTransform(FWidgetTransform(
 						                                                 FVector2D::ZeroVector,
-						                                                 FVector2D(1.0, 1.0),
+						                                                 FVector2D(1.0f, 1.0f),
 						                                                 FVector2D::ZeroVector,
 						                                                 0))
 				)
@@ -1245,18 +1317,18 @@ void SJointNodePointerSlateFeatureButtons::UpdateVisualOnUnhovered()
 				(
 					VOLT_MAKE_MODULE(UVolt_ASM_InterpRenderOpacity)
 					.InterpolationMode(EVoltInterpMode::AlphaBased)
-					.AlphaBasedDuration(0.3)
+					.AlphaBasedDuration(0.3f)
 					.AlphaBasedEasingFunction(EEasingFunc::ExpoOut)
 					.AlphaBasedBlendExp(6)
 					.TargetOpacity(0),
 					VOLT_MAKE_MODULE(UVolt_ASM_InterpWidgetTransform)
 					.InterpolationMode(EVoltInterpMode::AlphaBased)
-					.AlphaBasedDuration(0.25)
+					.AlphaBasedDuration(0.25f)
 					.AlphaBasedEasingFunction(EEasingFunc::ExpoOut)
 					.AlphaBasedBlendExp(6)
 					.TargetWidgetTransform(FWidgetTransform(
 						                                                 FVector2D(0, 10),
-						                                                 FVector2D(1.0, 1.0),
+						                                                 FVector2D(1.0f, 1.0f),
 						                                                 FVector2D::ZeroVector,
 						                                                 0))
 				)
@@ -1290,7 +1362,7 @@ const SJointSlateDrawer::FSlot& SJointSlateDrawer::GetSlot(int32 SlotIndex) cons
 
 void SJointSlateDrawer::Construct(const FArguments& InArgs)
 {
-	SetRenderTransformPivot(FVector2D(0.5, 0.5));
+	SetRenderTransformPivot(FVector2D(0.5f, 0.5f));
 	SetCanTick(false);
 
 	Children.Reserve(InArgs._Slots.Num());
@@ -1336,18 +1408,18 @@ void SJointSlateDrawer::UpdateVisualOnHovered()
 				(
 					VOLT_MAKE_MODULE(UVolt_ASM_InterpRenderOpacity)
 					.InterpolationMode(EVoltInterpMode::AlphaBased)
-					.AlphaBasedDuration(0.3)
+					.AlphaBasedDuration(0.3f)
 					.AlphaBasedEasingFunction(EEasingFunc::ExpoOut)
 					.AlphaBasedBlendExp(6)
 					.TargetOpacity(1),
 					VOLT_MAKE_MODULE(UVolt_ASM_InterpWidgetTransform)
 					.InterpolationMode(EVoltInterpMode::AlphaBased)
-					.AlphaBasedDuration(0.25)
+					.AlphaBasedDuration(0.25f)
 					.AlphaBasedEasingFunction(EEasingFunc::ExpoOut)
 					.AlphaBasedBlendExp(6)
 					.TargetWidgetTransform(FWidgetTransform(
 					FVector2D::ZeroVector,
-					FVector2D(1.0, 1.0),
+					FVector2D(1.0f, 1.0f),
 					FVector2D::ZeroVector,
 					0))
 				)
@@ -1383,18 +1455,18 @@ void SJointSlateDrawer::UpdateVisualOnUnhovered()
 				(
 					VOLT_MAKE_MODULE(UVolt_ASM_InterpRenderOpacity)
 					.InterpolationMode(EVoltInterpMode::AlphaBased)
-					.AlphaBasedDuration(0.3)
+					.AlphaBasedDuration(0.3f)
 					.AlphaBasedEasingFunction(EEasingFunc::ExpoOut)
 					.AlphaBasedBlendExp(6)
 					.TargetOpacity(0),
 					VOLT_MAKE_MODULE(UVolt_ASM_InterpWidgetTransform)
 					.InterpolationMode(EVoltInterpMode::AlphaBased)
-					.AlphaBasedDuration(0.25)
+					.AlphaBasedDuration(0.25f)
 					.AlphaBasedEasingFunction(EEasingFunc::ExpoOut)
 					.AlphaBasedBlendExp(6)
 					.TargetWidgetTransform(FWidgetTransform(
 					FVector2D(0, 10),
-					FVector2D(1.0, 1.0),
+					FVector2D(1.0f, 1.0f),
 					FVector2D::ZeroVector,
 					0))
 				)
@@ -1485,7 +1557,7 @@ void SJointNodeDescription::PopulateSlate()
 				[
 					SNew(SJointOutlineButton)
 					.NormalColor(FLinearColor::Transparent)
-					.HoverColor(FLinearColor(0.06, 0.06, 0.1, 1))
+					.HoverColor(FLinearColor(0.06f, 0.06f, 0.1f, 1))
 					.OutlineBorderImage(FJointEditorStyle::Get().GetBrush("JointUI.Border.Round"))
 					.OutlineNormalColor(FLinearColor::Transparent)
 					.ButtonStyle(FJointEditorStyle::Get(), "JointUI.Button.Round.White")
@@ -1532,7 +1604,7 @@ void SJointNodeDescription::PopulateSlate()
 				SNew(STextBlock)
 				.Visibility(EVisibility::SelfHitTestInvisible)
 				.TextStyle(FJointEditorStyle::Get(), "JointUI.TextBlock.Italic.h5")
-				.ColorAndOpacity(FLinearColor(0.7, 0.7, 0.7, 1))
+				.ColorAndOpacity(FLinearColor(0.7f, 0.7f, 0.7f, 1))
 				.Text(FText::FromString(ClassToDescribe->GetPathName()))
 			]
 			+ SVerticalBox::Slot()
